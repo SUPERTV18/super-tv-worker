@@ -132,7 +132,7 @@
       "url": "https://smarter.majedfiles.site/live/ch1/v1.1796347885.2.f9e0492c1aae4278e6ec6e42520faa37.990377a93d7120e2/master.css",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0",
-        "Referer": "https://player.majedfiles.site/v2/api/stream.php?id=ms1&_=1796333485504",
+        "Referer": "https://player.majedfiles.site/v2/?channel=ms1",
         "Origin": "https://player.majedfiles.site"
       },
       "endpoint": "m3u8",
