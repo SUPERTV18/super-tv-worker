@@ -805,7 +805,7 @@ function abuseCheck(request, env, ip, type) {
 
   const uaRaw = String(request.headers.get("User-Agent") || "");
   const foreignUA = foreignPlayerInUA(uaRaw);
-  if (foreignUA && /stv2026|2026stv/i.test(uaRaw)) return { reason: "foreign-ua", detail: foreignUA + " | " + uaRaw.slice(0, 120) };
+  if (foreignUA && /stvnew2026|stv2026|2026stv/i.test(uaRaw)) return { reason: "foreign-ua", detail: foreignUA + " | " + uaRaw.slice(0, 120) };
 
   const org = String(request.cf?.asOrganization || "");
   const allow = String(env.ABUSE_ALLOW_ORGS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -4009,11 +4009,15 @@ function validateMatchesConfig(c) {
     const names = new Set();
     for (const t of c.teams) {
       const n = t && String(t.name || "").trim();
-      if (!n || n.length > 80 || names.has(n)) return "اسم فريق مفقود أو مكرر في المكتبة";
-      names.add(n);
+      const f = String(t && t.flag || "").trim();
+      // يُسمح بنفس الاسم لفريقين مختلفين (مثل الأهلي المصري/السعودي) إذا اختلف الشعار
+      if (!n || n.length > 80 || names.has(n + "|" + f)) return "اسم فريق مفقود أو مكرر في المكتبة";
+      names.add(n + "|" + f);
       if (String(t.en || "").length > 80) return "اسم إنجليزي طويل";
-      const f = String(t.flag || "").trim();
       if (f && !/^https?:\/\/\S+$/i.test(f)) return "رابط شعار غير صالح للفريق «" + n + "»";
+      if (t.src !== undefined && (!Array.isArray(t.src) || t.src.length > 12 || t.src.some(x => typeof x !== "string" || x.length > 400))) return "مصادر الشعار غير صالحة للفريق «" + n + "»";
+      if (t.lg !== undefined && (!Array.isArray(t.lg) || t.lg.length > 30 || t.lg.some(x => typeof x !== "string" || x.length > 120))) return "بطولات غير صالحة للفريق «" + n + "»";
+      if (t.alias !== undefined && (!Array.isArray(t.alias) || t.alias.length > 12 || t.alias.some(a => !a || typeof a.n !== "string" || a.n.length > 80 || typeof a.f !== "string" || a.f.length > 400))) return "أسماء بديلة غير صالحة للفريق «" + n + "»";
     }
   }
   if (c.leagueMap !== undefined) {
@@ -4099,6 +4103,26 @@ async function matchesLoadLastRun(env) {
   } catch { return null; }
 }
 function matchesNormName(x) { return String(x || "").split("|")[0].replace(/[ً-ٟ]/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+// ---- ربط فريق المصدر بمكتبتك: بالاسم + الشعار حتى لا يختلط فريقان بنفس الاسم ----
+const MATCHES_YS_RE = /imgs\.ysscores\.com/i;
+function matchesLibConflict(e, f) {
+  f = String(f || "").trim();
+  if (!f) return false;
+  if (e.flag === f || (e.src || []).includes(f)) return false;
+  if ((e.src || []).length) return true;
+  return MATCHES_YS_RE.test(f) && MATCHES_YS_RE.test(e.flag || "");
+}
+function matchesMapTeam(t, lib, league) {
+  const n = String(t.name || "").trim(), k = n.toLowerCase(), f = String(t.flag || "").trim();
+  const al = lib.find(l => (l.alias || []).some(a => String(a.n).toLowerCase() === k && a.f === f));
+  if (al) return { name: al.name, flag: al.flag || f };
+  const ok = lib.filter(l => l.name.toLowerCase() === k || (l.en && l.en.toLowerCase() === k) || (l.alias || []).some(a => String(a.n).toLowerCase() === k)).filter(l => !matchesLibConflict(l, f));
+  const lg = String(league || "").replace(/\s+x\s*$/i, "").trim();
+  const e = ok.find(l => f && (l.flag === f || (l.src || []).includes(f)))
+    || (lg && ok.filter(l => (l.lg || []).includes(lg)).length === 1 ? ok.find(l => (l.lg || []).includes(lg)) : null)
+    || (ok.length === 1 ? ok[0] : null);
+  return e ? { name: e.name, flag: e.flag || f } : { name: n, flag: f };
+}
 async function matchesAutoImport(env, config, dry, out) {
   const ai = config.autoImport;
   if (!ai || !ai.enabled || !(ai.leagues || []).length) return;
@@ -4112,7 +4136,7 @@ async function matchesAutoImport(env, config, dry, out) {
   const tpl = (config.templates || []).find(t => t.id === ai.templateId);
   const tkey = (d, a, b) => String(d).slice(0, 10) + "|" + [a, b].map(x => String(x).trim().toLowerCase()).sort().join("|");
   const exist = new Set(list.map(m => tkey(m.time, (m.team1 || {}).name, (m.team2 || {}).name)));
-  const mapTeam = t => { const k = String(t.name || "").trim().toLowerCase(); const f = lib.find(l => l.name.toLowerCase() === k || (l.en && l.en.toLowerCase() === k)); return f ? { name: f.name, flag: f.flag || t.flag } : { name: String(t.name).trim(), flag: t.flag }; };
+  const mapTeam = (t, lgName) => matchesMapTeam(t, lib, lgName);
   const mapLeague = lb => { if (lmap[lb]) return lmap[lb]; const n = matchesNormName(lb); return mine.find(x => matchesNormName(x) === n) || String(lb).split("|")[0].trim(); };
   const day0 = out.at.slice(0, 10), added = [];
   for (let i = 0; i <= Number(ai.daysAhead || 0); i++) {
@@ -4121,7 +4145,7 @@ async function matchesAutoImport(env, config, dry, out) {
     try { src = await matchesFetchSource(day); } catch (e) { out.errors.push("الجلب التلقائي (" + day + "): " + e.message); continue; }
     for (const m of src.matches) {
       if (!ai.leagues.includes(m.league)) continue;
-      const a = mapTeam(m.team1), b = mapTeam(m.team2);
+      const lgName = mapLeague(m.league), a = mapTeam(m.team1, lgName), b = mapTeam(m.team2, lgName);
       if (exist.has(tkey(m.time, a.name, b.name)) || exist.has(tkey(m.time, m.team1.name, m.team2.name))) continue;
       const rec = { league: mapLeague(m.league) + (ai.hidden ? " x" : ""), title: a.name + " × " + b.name, time: m.time, team1: { name: a.name, flag: a.flag || "" }, team2: { name: b.name, flag: b.flag || "" }, extra: false, channels: tpl ? tpl.channels.map(c => ({ name: c.name, url: c.url })) : [] };
       list.push(rec); exist.add(tkey(rec.time, a.name, b.name)); added.push(rec);
@@ -4521,7 +4545,7 @@ async function serveAsset(
 function classifyViewerDevice(ua) {
   const s = String(ua || "").toLowerCase();
   // The official AppCreator24 app uses a custom User-Agent instead of a normal Android UA.
-  if (/stv2026|2026stv/.test(s)) return "Android (تطبيق SUPER LIVE TV)";
+  if (/stvnew2026|stv2026|2026stv/.test(s)) return "Android (تطبيق SUPER LIVE TV)";
   if (/android|dalvik|exoplayer|stagefright/.test(s)) return "Android";
   if (/iphone|ipad|ipod|cfnetwork|applecoremedia/.test(s)) return "iPhone / iPad";
   if (/tizen|webos|smart-?tv|hbbtv|bravia|roku|aftb|fire ?tv/.test(s)) return "Smart TV";
@@ -4542,7 +4566,7 @@ function classifyViewerApp(ua) {
   // Recognize the app's configured security User-Agent.
   // مشغّل/أداة غريبة تضع User-Agent تطبيقك داخل نصها: غالبًا نسخة مقلَّدة
   const foreign = foreignPlayerInUA(s);
-  if (/stv2026|2026stv/.test(s)) return foreign ? "⚠ " + foreign + " (يحمل UA تطبيقك)" : "SUPER LIVE TV";
+  if (/stvnew2026|stv2026|2026stv/.test(s)) return foreign ? "⚠ " + foreign + " (يحمل UA تطبيقك)" : "SUPER LIVE TV";
   if (/vlc/.test(s)) return "VLC";
   if (/iptv smarters|smarters/.test(s)) return "IPTV Smarters";
   if (/tivimate/.test(s)) return "TiviMate";
