@@ -285,7 +285,7 @@
     {
       "id": "b8_FHD",
       "name": "Bein Sports 8 FHD",
-      "url": "https://super-livetv.super-stv.workers.dev/?id=01",
+      "url": "http://edge01.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8",
       "endpoint": "m3u8",
       "headers": {
         "User-Agent": "",
