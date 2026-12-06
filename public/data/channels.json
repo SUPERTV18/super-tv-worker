@@ -1604,5 +1604,20 @@
         "Origin": ""
       }
     }
+  ],
+  "SOLO SPORTS": [
+    {
+      "id": "SOLO_1",
+      "name": "SOLO 1",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=288307",
+      "endpoint": "m3u8",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      },
+      "backupUrl": "http://edge02.cdn.omxx.net/live/ar/xx/solo/solo_1_hd/tracks-v1a1/mono.ts.m3u8",
+      "backupEnabled": true
+    }
   ]
 }
