@@ -1648,7 +1648,7 @@
     {
       "id": "SOLO_4",
       "name": "SOLO 4",
-      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=288307",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=288285",
       "endpoint": "m3u8",
       "headers": {
         "User-Agent": "",
