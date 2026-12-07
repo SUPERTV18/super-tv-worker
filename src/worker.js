@@ -2413,7 +2413,16 @@ async function playApi(
       channel.backupEnabled !== false &&
       backupUrl !== cleanUrl;
 
-    let response;
+    const primaryUrlOrig = cleanUrl;
+    const backup2Url =
+      String(channel.backup2Url || "").trim().split("#")[0];
+    const backup2Enabled =
+      !!backup2Url &&
+      channel.backup2Enabled !== false &&
+      backup2Url !== primaryUrlOrig &&
+      backup2Url !== backupUrl;
+
+    let response = null;
     let usingBackup = false;
 
     // ========================================================
@@ -2468,7 +2477,9 @@ async function playApi(
         });
       }
     } catch (primaryError) {
-      if (!backupEnabled) throw primaryError;
+      if (!backupEnabled && !backup2Enabled) throw primaryError;
+      response = null;
+      if (backupEnabled) {
       usingBackup = true;
       cleanUrl = backupUrl;
       channelHeaders = normalizeChannelHeaders({
@@ -2481,13 +2492,19 @@ async function playApi(
         reason: "primary_network_error",
         backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })()
       }));
-      response = await fetch(cleanUrl, {
-        redirect: "follow",
-        headers
-      });
+      try {
+        response = await fetch(cleanUrl, {
+          redirect: "follow",
+          headers
+        });
+      } catch (backupError) {
+        if (!backup2Enabled) throw backupError;
+        response = null;
+      }
+      }
     }
 
-    if (!response.ok && backupEnabled && !usingBackup) {
+    if (response && !response.ok && backupEnabled && !usingBackup) {
       const primaryStatus = response.status;
       try { if (response.body) await response.body.cancel(); } catch {}
       usingBackup = true;
@@ -2503,16 +2520,21 @@ async function playApi(
         primaryStatus,
         backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })()
       }));
-      response = await fetch(cleanUrl, {
-        redirect: "follow",
-        headers
-      });
+      try {
+        response = await fetch(cleanUrl, {
+          redirect: "follow",
+          headers
+        });
+      } catch (backupError) {
+        if (!backup2Enabled) throw backupError;
+        response = null;
+      }
     }
 
     // ALWAN 1 (channel 24) uses a PHP entry point. Some PHP endpoints
     // return an HTML page with HTTP 200 instead of an HLS manifest.
     // Treat that as a failed primary source and use its configured backup.
-    if (String(id) === "24" && !usingBackup && response.ok) {
+    if (String(id) === "24" && !usingBackup && response && response.ok) {
       let primaryIsHLS = false;
       try {
         const primaryBody = (await response.clone().text())
@@ -2545,6 +2567,35 @@ async function playApi(
         });
       }
     }
+
+    // ========================================================
+    // THIRD SOURCE: only when primary and first backup both failed
+    // (network error or non-OK HTTP). Skipped if no backup2Url.
+    // ========================================================
+
+    if (backup2Enabled && (!response || !response.ok)) {
+      const prevStatus = response ? response.status : 0;
+      try { if (response && response.body) await response.body.cancel(); } catch {}
+      usingBackup = true;
+      cleanUrl = backup2Url;
+      channelHeaders = normalizeChannelHeaders({
+        ...(channel.headers && typeof channel.headers === "object" ? channel.headers : {}),
+        ...(channel.backup2Headers && typeof channel.backup2Headers === "object" ? channel.backup2Headers : {})
+      });
+      headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+      console.warn("PLAY_FAILOVER", JSON.stringify({
+        channelId: String(id),
+        reason: "backup_failed_using_backup2",
+        previousStatus: prevStatus,
+        backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })()
+      }));
+      response = await fetch(cleanUrl, {
+        redirect: "follow",
+        headers
+      });
+    }
+
+    if (!response) throw new Error("all sources failed");
 
     if (usingBackup) {
       console.log("PLAYBACK_USING_BACKUP", JSON.stringify({
