@@ -882,8 +882,10 @@
         "Referer": "https://data-hosting.app-sham-tv.xyz/",
         "Origin": "https://data-hosting.app-sham-tv.xyz"
       },
-      "backupUrl": "https://crimson-violet-9330.hyperlivetv22.workers.dev/solo1.m3u8",
-      "backupEnabled": true
+      "backupUrl": "http://edge02.cdn.omxx.net/live/ar/xx/solo/solo_1_hd/tracks-v1a1/mono.ts.m3u8",
+      "backupEnabled": true,
+      "backup2Url": "https://crimson-violet-9330.hyperlivetv22.workers.dev/solo1.m3u8",
+      "backup2Enabled": true
     },
     {
       "id": "SOLO_2",
