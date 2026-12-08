@@ -2888,7 +2888,7 @@ async function playApi(
           channelHeaders,
           "/api/hls",
           "",
-          ["24", "25", "26", "SOLO_1", "SOLO_2", "SOLO_3", "SOLO_4", "SOLO_5", "SOLO_6"].includes(String(id)),
+          ["24", "25", "26"].includes(String(id)),
           String(id)
         );
 
