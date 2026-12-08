@@ -298,7 +298,14 @@
         "Origin": ""
       },
       "backupUrl": "https://sportsbite.org/247/beINAR8?m3u8",
-      "backupEnabled": true
+      "backupEnabled": true,
+      "backup2Url": "http://assets.pushyourcss.world:8080/assets/res2/java2/1382.css?x=/hls",
+      "backup2Enabled": true,
+      "backup2Headers": {
+        "User-Agent": "OSCARTV2021",
+        "Referer": "",
+        "Origin": ""
+      }
     },
     {
       "id": "b9_FHD",
