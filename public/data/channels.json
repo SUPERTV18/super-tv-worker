@@ -173,9 +173,9 @@
     {
       "id": "b2_4K",
       "name": "Bein Sports 2 4K",
-      "url": "http://assets.pushyourcss.world:8080/assets/res2/java2/1382.css?x=/hls",
+      "url": "https://prime-tv.us.ci/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8",
       "headers": {
-        "User-Agent": "OSCARTV2021",
+        "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
