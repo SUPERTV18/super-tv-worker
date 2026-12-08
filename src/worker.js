@@ -138,6 +138,29 @@ function recordAdminEvent(event) {
   if (ADMIN_EVENT_LOGS.length > ADMIN_EVENT_LOG_LIMIT) ADMIN_EVENT_LOGS.length = ADMIN_EVENT_LOG_LIMIT;
 }
 
+// ملخص التحويل للمصادر الاحتياطية (في ذاكرة الـ isolate فقط — بدون KV)
+const FAILOVER_STATS = new Map();
+function noteFailover(channel, id, trail, via, status, host) {
+  const key = String(id);
+  const s = FAILOVER_STATS.get(key) || { id: key, name: "", count: 0, backup: 0, backup2: 0, failedAll: 0, last: "", lastReason: "", lastVia: "", lastStatus: 0, lastHost: "" };
+  s.name = String(channel && channel.name || s.name || "");
+  s.count++;
+  if (via === "backup2") s.backup2++; else s.backup++;
+  const ok = status >= 200 && status < 400;
+  if (!ok) s.failedAll++;
+  s.last = new Date().toISOString();
+  s.lastReason = trail.join(" ← ");
+  s.lastVia = via;
+  s.lastStatus = status;
+  s.lastHost = host || "";
+  FAILOVER_STATS.set(key, s);
+  if (FAILOVER_STATS.size > 500) FAILOVER_STATS.delete(FAILOVER_STATS.keys().next().value);
+  recordAdminEvent({
+    type: "failover", channelId: key, channel: s.name, status, ok, host: host || "",
+    message: "تحويل إلى " + (via === "backup2" ? "الاحتياطي الثالث" : "الاحتياطي") + " (" + trail.join(" ← ") + ")" + (ok ? "" : " — وفشل أيضًا")
+  });
+}
+
 // ============================================================
 // RESPONSE HELPERS
 // ============================================================
@@ -2424,6 +2447,8 @@ async function playApi(
 
     let response = null;
     let usingBackup = false;
+    let usedThird = false;
+    const trail = [];
 
     // ========================================================
     // FETCH PRIMARY; FALL BACK ONLY ON REQUEST/HTTP FAILURE
@@ -2487,6 +2512,7 @@ async function playApi(
         ...(channel.backupHeaders && typeof channel.backupHeaders === "object" ? channel.backupHeaders : {})
       });
       headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+      trail.push("primary_network_error");
       console.warn("PLAY_FAILOVER", JSON.stringify({
         channelId: String(id),
         reason: "primary_network_error",
@@ -2514,6 +2540,7 @@ async function playApi(
         ...(channel.backupHeaders && typeof channel.backupHeaders === "object" ? channel.backupHeaders : {})
       });
       headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+      trail.push("primary_http_error");
       console.warn("PLAY_FAILOVER", JSON.stringify({
         channelId: String(id),
         reason: "primary_http_error",
@@ -2555,6 +2582,7 @@ async function playApi(
           ...(channel.backupHeaders && typeof channel.backupHeaders === "object" ? channel.backupHeaders : {})
         });
         headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+        trail.push("primary_php_response_not_hls");
         console.warn("PLAY_FAILOVER", JSON.stringify({
           channelId: String(id),
           reason: "primary_php_response_not_hls",
@@ -2578,11 +2606,13 @@ async function playApi(
       try { if (response && response.body) await response.body.cancel(); } catch {}
       usingBackup = true;
       cleanUrl = backup2Url;
+      usedThird = true;
       channelHeaders = normalizeChannelHeaders({
         ...(channel.headers && typeof channel.headers === "object" ? channel.headers : {}),
         ...(channel.backup2Headers && typeof channel.backup2Headers === "object" ? channel.backup2Headers : {})
       });
       headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+      trail.push("backup_failed_using_backup2");
       console.warn("PLAY_FAILOVER", JSON.stringify({
         channelId: String(id),
         reason: "backup_failed_using_backup2",
@@ -2598,6 +2628,10 @@ async function playApi(
     if (!response) throw new Error("all sources failed");
 
     if (usingBackup) {
+      try {
+        noteFailover(channel, id, trail, usedThird ? "backup2" : "backup", response.status,
+          (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })());
+      } catch {}
       console.log("PLAYBACK_USING_BACKUP", JSON.stringify({
         channelId: String(id),
         backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })(),
@@ -3509,6 +3543,16 @@ async function adminApi(request, env, url) {
     } catch (e) {
       return json({ error: "تعذر حفظ إعدادات السيرفر", detail: e.message }, 502);
     }
+  }
+
+  if (url.pathname === "/api/admin/failovers" && request.method === "GET") {
+    return json({
+      status: "ok",
+      scope: "ذاكرة Worker الحالية فقط؛ تُمسح عند تبديل النسخة أو إعادة تشغيلها، والأرقام تخص هذه النسخة من السيرفر",
+      summary: [...FAILOVER_STATS.values()].sort((a, b) => b.count - a.count).slice(0, 200),
+      recent: ADMIN_EVENT_LOGS.filter(x => x.type === "failover").slice(0, 60),
+      timestamp: new Date().toISOString()
+    });
   }
 
   if (url.pathname === "/api/admin/logs" && request.method === "GET") {
