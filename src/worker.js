@@ -3670,7 +3670,8 @@ async function adminApi(request, env, url) {
       const stub = env.TRACKER.get(env.TRACKER.idFromName("global-viewers"));
       const response = await stub.fetch("https://viewer-tracker/" + (request.method === "POST" ? "block" : "unblock"), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, note: String(body.note || "").slice(0, 200), now: Date.now() })
+        body: JSON.stringify({ sessionId, note: String(body.note || "").slice(0, 200), now: Date.now(),
+          until: request.method === "POST" && Number(body.durationMin) > 0 ? Date.now() + Math.min(Number(body.durationMin), 366 * 1440) * 60000 : 0 })
       });
       return new Response(await response.text(), { status: response.status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     } catch (e) { return json({ error: "تعذر تحديث الحظر", detail: String(e.message || e) }, 502); }
@@ -4696,6 +4697,27 @@ export class ViewerTracker {
     this.env = env;
   }
 
+  // حظر نشط فقط: الحظر المؤقت المنتهي يُحذف تلقائيًا عند أول فحص
+  async activeBlock(sessionId, now) {
+    const rec = await this.state.storage.get("blocked:" + sessionId);
+    if (!rec) return null;
+    if (Number(rec.until) > 0 && Number(rec.until) <= now) {
+      await this.state.storage.delete("blocked:" + sessionId);
+      return null;
+    }
+    return rec;
+  }
+
+  async activeBlocked(now) {
+    const all = await this.state.storage.list({ prefix: "blocked:", limit: 2000 });
+    const out = [];
+    for (const [key, rec] of all) {
+      if (rec && Number(rec.until) > 0 && Number(rec.until) <= now) { await this.state.storage.delete(key); continue; }
+      if (rec) out.push(rec);
+    }
+    return out.sort((a, b) => Number(b.blockedAt) - Number(a.blockedAt));
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const now = Date.now();
@@ -4709,7 +4731,8 @@ export class ViewerTracker {
       const record = { sessionId, ip: String(viewer?.ip || ""), ua: String(viewer?.ua || ""),
         device: classifyViewerDevice(viewer?.ua || ""), app: classifyViewerApp(viewer?.ua || ""),
         ch: String(viewer?.ch || ""), country: String(viewer?.country || ""), city: String(viewer?.city || ""),
-        org: String(viewer?.org || ""), blockedAt: Number(body.now) || now, note: String(body.note || "").slice(0, 200) };
+        org: String(viewer?.org || ""), blockedAt: Number(body.now) || now, note: String(body.note || "").slice(0, 200),
+        until: Number(body.until) > now ? Math.min(Number(body.until), now + 366 * 86400000) : 0 };
       await this.state.storage.put("blocked:" + sessionId, record);
       return json({ status: "ok", blocked: true });
     }
@@ -4721,15 +4744,14 @@ export class ViewerTracker {
       return json({ status: "ok", blocked: false });
     }
     if (url.pathname === "/blocked" && request.method === "GET") {
-      const all = await this.state.storage.list({ prefix: "blocked:", limit: 2000 });
-      const blocked = [...all.values()].sort((a, b) => Number(b.blockedAt) - Number(a.blockedAt));
+      const blocked = await this.activeBlocked(Date.now());
       return json({ status: "ok", blocked, count: blocked.length });
     }
     if (url.pathname === "/is-blocked" && request.method === "POST") {
       let body; try { body = await request.json(); } catch { return json({ blocked: false }, 400); }
       const sessionId = String(body.sessionId || "");
       if (!/^[a-f0-9]{64}$/i.test(sessionId)) return json({ blocked: false });
-      const record = await this.state.storage.get("blocked:" + sessionId);
+      const record = await this.activeBlock(sessionId, now);
       return json({ blocked: Boolean(record), record: record || null });
     }
 
@@ -4742,7 +4764,7 @@ export class ViewerTracker {
         return json({ error: "Invalid session data" }, 400);
       }
 
-      const blocked = await this.state.storage.get("blocked:" + sessionId);
+      const blocked = await this.activeBlock(sessionId, now);
       if (blocked) return json({ error: "الجهاز محظور", blocked: true }, 403);
       const key = "viewer:" + sessionId;
       const existing = await this.state.storage.get(key);
@@ -4811,11 +4833,11 @@ export class ViewerTracker {
 
     if (url.pathname === "/history" && request.method === "GET") {
       const all = await this.state.storage.list({ prefix: "viewer:", limit: 10000 });
-      const blockedAll = await this.state.storage.list({ prefix: "blocked:", limit: 2000 });
-      const blocked = [...blockedAll.values()].sort((a, b) => Number(b.blockedAt) - Number(a.blockedAt));
+      const blocked = await this.activeBlocked(Date.now());
       const blockedIds = new Set(blocked.map(v => String(v.sessionId)));
+      const blockedUntil = new Map(blocked.map(v => [String(v.sessionId), Number(v.until) || 0]));
       const viewers = [...all.values()].filter(v => v && v.sessionId)
-        .map(v => ({ ...v, blocked: blockedIds.has(String(v.sessionId)) }))
+        .map(v => ({ ...v, blocked: blockedIds.has(String(v.sessionId)), blockedUntil: blockedUntil.get(String(v.sessionId)) || 0 }))
         .sort((a, b) => Number(b.lastSeen || 0) - Number(a.lastSeen || 0));
       const limit = Math.max(1, Math.min(2000, Number(url.searchParams.get("limit")) || 500));
       const visits = await this.state.storage.list({ prefix: "visit:", limit: 10000 });
@@ -4865,13 +4887,13 @@ export class ViewerTracker {
 
     if (url.pathname === "/list" && request.method === "GET") {
       const all = await this.state.storage.list({ prefix: "viewer:", limit: 2000 });
-      const blockedAll = await this.state.storage.list({ prefix: "blocked:", limit: 2000 });
-      const blocked = [...blockedAll.values()].sort((a, b) => Number(b.blockedAt) - Number(a.blockedAt));
+      const blocked = await this.activeBlocked(Date.now());
       const blockedIds = new Set(blocked.map(v => String(v.sessionId)));
+      const blockedUntil = new Map(blocked.map(v => [String(v.sessionId), Number(v.until) || 0]));
       const viewers = [];
       for (const [, v] of all) {
         if (!v || now - Number(v.lastSeen || 0) > ACTIVE_MS) continue;
-        viewers.push({ ...v, blocked: blockedIds.has(String(v.sessionId)) });
+        viewers.push({ ...v, blocked: blockedIds.has(String(v.sessionId)), blockedUntil: blockedUntil.get(String(v.sessionId)) || 0 });
       }
       viewers.sort((a, b) => Number(b.lastSeen) - Number(a.lastSeen));
       return json({ serverTime: now, viewers, activeSessions: viewers.length, blocked, blockedCount: blocked.length });
