@@ -4820,19 +4820,21 @@ export class ViewerTracker {
       };
       // Use the session start as a stable event key so retries cannot create duplicate visits.
       const visitAt = Number(body.now) || now;
-      const visitKey = "visit:" + String(Number(record.sessionStartedAt) || visitAt).padStart(13, "0") + ":" + sessionId;
+      const visitStartedAt = Number(record.sessionStartedAt) || visitAt;
+      const visitDateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(visitStartedAt));
+      const visitKey = "visit:" + String(visitStartedAt).padStart(13, "0") + ":" + sessionId;
       let visitAlreadyRecorded = false;
       if (shouldRecordVisit) {
         visitAlreadyRecorded = Boolean(await this.state.storage.get(visitKey));
         if (!visitAlreadyRecorded) {
           await this.state.storage.put(visitKey, {
-            sessionId, at: Number(record.sessionStartedAt) || visitAt, date: dateKey, channelId: channelId || existing?.ch || "",
+            sessionId, at: visitStartedAt, date: visitDateKey, channelId: channelId || existing?.ch || "",
             ip: record.ip, ua: record.ua, device: record.device, app: record.app,
             country: record.country, city: record.city, org: record.org
           });
         }
       }
-      record.visitCount = Number(existing?.visitCount || 0) + (shouldRecordVisit && !visitAlreadyRecorded ? 1 : 0);
+      record.visitCount = Math.max(Number(existing?.visitCount || 0), visitAlreadyRecorded ? 1 : 0) + (shouldRecordVisit && !visitAlreadyRecorded ? 1 : 0);
       // Mark the session only after its visit event has been confirmed in storage.
       record.visitLogVersion = 2;
       record.channelsSeen = Array.isArray(existing?.channelsSeen) ? existing.channelsSeen : [];
