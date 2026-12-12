@@ -1058,13 +1058,15 @@
     {
       "id": "58",
       "name": "Thmanyah 1 SD",
-      "url": "https://blcco.linkip.org/live/3455_.m3u8",
+      "url": "http://thm.prime-pro.us.ci/hls/373JM8aeS3ZdUizzyILd3LpzCILm1hFs6IfzTDDJ9W1bbbomol2OMeUp27uk5mcpsOLXb1wSLTlPXF8eEr1wiam09Uy46NdW1CG24y-N3oUNyut3Wnh7Oy0JxdkW-Ux8uTQX57cG21xxGbko6QOZk42UyeVY5ObVXOMywYWOcnc=.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "m3u8"
+      "endpoint": "m3u8",
+      "backupUrl": "https://blcco.linkip.org/live/3455_.m3u8",
+      "backupEnabled": true
     },
     {
       "id": "59",
