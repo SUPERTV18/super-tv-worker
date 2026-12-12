@@ -4780,6 +4780,11 @@ export class ViewerTracker {
       const previousLastSeen = Number(existing?.lastSeen || 0);
       const gapMs = previousLastSeen > 0 ? now - previousLastSeen : 0;
       const isNewVisit = !existing || gapMs > ACTIVE_MS;
+      // Older viewer records may predate the visit-event log. On their first
+      // heartbeat after this fix, create one visit for the currently active
+      // session; subsequent visits continue to use the normal idle-gap rule.
+      const needsVisitBackfill = !!existing && existing.visitLogVersion !== 1;
+      const shouldRecordVisit = isNewVisit || needsVisitBackfill;
       // Accumulate only verified heartbeat intervals. A long disconnect is never
       // counted as watching time; a single gap contributes at most 30 seconds.
       const creditedMs = existing && gapMs >= 15000 && gapMs <= ACTIVE_MS
@@ -4812,12 +4817,13 @@ export class ViewerTracker {
         name: channelId,
         group: ""
       };
-      record.visitCount = Number(existing?.visitCount || 0) + (isNewVisit ? 1 : 0);
+      record.visitCount = Number(existing?.visitCount || 0) + (shouldRecordVisit ? 1 : 0);
+      record.visitLogVersion = 1;
       record.channelsSeen = Array.isArray(existing?.channelsSeen) ? existing.channelsSeen : [];
       if (channelId && !record.channelsSeen.includes(channelId)) record.channelsSeen.push(channelId);
       record.channelsSeen = record.channelsSeen.slice(-100);
       await this.state.storage.put(key, record);
-      if (isNewVisit) {
+      if (shouldRecordVisit) {
         const visitKey = "visit:" + String(Number(body.now) || now).padStart(13, "0") + ":" + sessionId;
         await this.state.storage.put(visitKey, {
           sessionId, at: Number(body.now) || now, date: dateKey, channelId: channelId || existing?.ch || "",
