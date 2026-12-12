@@ -4783,7 +4783,8 @@ export class ViewerTracker {
       // Older viewer records may predate the visit-event log. On their first
       // heartbeat after this fix, create one visit for the currently active
       // session; subsequent visits continue to use the normal idle-gap rule.
-      const needsVisitBackfill = !!existing && existing.visitLogVersion !== 1;
+      // Version 2 retries incomplete visit logging from earlier deployments.
+      const needsVisitBackfill = !!existing && existing.visitLogVersion !== 2;
       const shouldRecordVisit = isNewVisit || needsVisitBackfill;
       // Accumulate only verified heartbeat intervals. A long disconnect is never
       // counted as watching time; a single gap contributes at most 30 seconds.
@@ -4817,20 +4818,27 @@ export class ViewerTracker {
         name: channelId,
         group: ""
       };
-      record.visitCount = Number(existing?.visitCount || 0) + (shouldRecordVisit ? 1 : 0);
-      record.visitLogVersion = 1;
+      // Use the session start as a stable event key so retries cannot create duplicate visits.
+      const visitAt = Number(body.now) || now;
+      const visitKey = "visit:" + String(Number(record.sessionStartedAt) || visitAt).padStart(13, "0") + ":" + sessionId;
+      let visitAlreadyRecorded = false;
+      if (shouldRecordVisit) {
+        visitAlreadyRecorded = Boolean(await this.state.storage.get(visitKey));
+        if (!visitAlreadyRecorded) {
+          await this.state.storage.put(visitKey, {
+            sessionId, at: Number(record.sessionStartedAt) || visitAt, date: dateKey, channelId: channelId || existing?.ch || "",
+            ip: record.ip, ua: record.ua, device: record.device, app: record.app,
+            country: record.country, city: record.city, org: record.org
+          });
+        }
+      }
+      record.visitCount = Number(existing?.visitCount || 0) + (shouldRecordVisit && !visitAlreadyRecorded ? 1 : 0);
+      // Mark the session only after its visit event has been confirmed in storage.
+      record.visitLogVersion = 2;
       record.channelsSeen = Array.isArray(existing?.channelsSeen) ? existing.channelsSeen : [];
       if (channelId && !record.channelsSeen.includes(channelId)) record.channelsSeen.push(channelId);
       record.channelsSeen = record.channelsSeen.slice(-100);
       await this.state.storage.put(key, record);
-      if (shouldRecordVisit) {
-        const visitKey = "visit:" + String(Number(body.now) || now).padStart(13, "0") + ":" + sessionId;
-        await this.state.storage.put(visitKey, {
-          sessionId, at: Number(body.now) || now, date: dateKey, channelId: channelId || existing?.ch || "",
-          ip: record.ip, ua: record.ua, device: record.device, app: record.app,
-          country: record.country, city: record.city, org: record.org
-        });
-      }
       if (!existing || existing.lastSeenDate !== dateKey) {
         await this.state.storage.put("day:" + dateKey + ":" + sessionId, { sessionId, date: dateKey });
       }
