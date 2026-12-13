@@ -129,18 +129,18 @@
     {
       "id": "TOD2",
       "name": "TOD 2",
-      "url": "https://smarter.majedfiles.site/live/ch1/v1.1796347885.2.f9e0492c1aae4278e6ec6e42520faa37.990377a93d7120e2/master.css",
+      "url": "https://super-livetv.stvlp.workers.dev/SUPERTV_2TOD.m3u8",
       "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0",
-        "Referer": "https://player.majedfiles.site/v2/?channel=ms1",
-        "Origin": "https://player.majedfiles.site"
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
       },
       "endpoint": "m3u8",
-      "backupUrl": "https://castx.online/live/beinsports2/stream_4.m3u8",
+      "backupUrl": "https://smarter.majedfiles.site/live/ch1/v1.1796347885.2.f9e0492c1aae4278e6ec6e42520faa37.990377a93d7120e2/master.css",
       "backupEnabled": true,
       "backupHeaders": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0",
-        "Referer": "",
+        "Referer": "https://player.majedfiles.site/v2/?channel=ms1",
         "Origin": "https://player.majedfiles.site"
       }
     },
