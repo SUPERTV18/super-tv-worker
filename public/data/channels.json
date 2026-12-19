@@ -116,15 +116,17 @@
     {
       "id": "TOD1",
       "name": "TOD 1",
-      "url": "https://super-livetv.stvlp.workers.dev/SUPERTV_1TOD.m3u8",
+      "url": "https://aged-shape-86e8.123tvapp7.workers.dev/?url=https%3A%2F%2Flb.xzooazzhls.top%2Fs%2FzZ4ziw_puzc4dku-Sk2j-xSfP1RntfW0%2F1797702045%2Fevent033%2Ffull.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
       "endpoint": "m3u8",
-      "backupUrl": "https://super-tvlive.ai.studio/live/ok/16695390838357.m3u8",
-      "backupEnabled": true
+      "backupUrl": "https://super-livetv.stvlp.workers.dev/SUPERTV_1TOD.m3u8",
+      "backupEnabled": true,
+      "backup2Url": "https://super-tvlive.ai.studio/live/ok/16695390838357.m3u8",
+      "backup2Enabled": true
     },
     {
       "id": "TOD2",
@@ -1409,13 +1411,12 @@
     {
       "id": "98",
       "name": "YAHALA",
-      "url": "https://blc2cr.linkip.org/live/1853_.m3u8",
+      "url": "https://blcco.linkip.org/live/1853_.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
-      },
-      "endpoint": "m3u8"
+      }
     },
     {
       "id": "99",
