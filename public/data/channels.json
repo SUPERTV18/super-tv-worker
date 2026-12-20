@@ -1437,12 +1437,15 @@
     {
       "id": "100",
       "name": "YAHALA AFLAM",
-      "url": "https://blcco.linkip.org/live/1852_.m3u8",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://az-v.turn-cdn.xyz/flu/auth3.m3u8?id=2205",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
-      }
+      },
+      "endpoint": "m3u8",
+      "backupUrl": "https://blcco.linkip.org/live/1852_.m3u8",
+      "backupEnabled": true
     },
     {
       "id": "101",
