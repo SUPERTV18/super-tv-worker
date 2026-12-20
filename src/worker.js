@@ -1664,6 +1664,18 @@ async function rewriteHLSManifest(
         continue;
       }
 
+      // OSN CINEMA 1/2: their source manifest publishes client-reachable
+      // HTTP TS segments on this exact host. Keep those segments direct because
+      // Worker egress receives Cloudflare error 1003 for this IP.
+      if (
+        ["104", "105"].includes(String(channelId)) &&
+        absoluteUrl.protocol === "http:" &&
+        absoluteUrl.hostname === "205.237.104.193"
+      ) {
+        output.push(absolute);
+        continue;
+      }
+
       let fetchTarget = absolute;
       if (segmentProxyBase) {
         const proxied = new URL(segmentProxyBase);
