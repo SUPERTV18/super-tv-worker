@@ -1424,12 +1424,15 @@
     {
       "id": "99",
       "name": "YAHALA BIL ARABI",
-      "url": "https://blcco.linkip.org/live/1854_.m3u8",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=527",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
-      }
+      },
+      "endpoint": "m3u8",
+      "backupUrl": "https://blcco.linkip.org/live/1854_.m3u8",
+      "backupEnabled": true
     },
     {
       "id": "100",
