@@ -1556,7 +1556,10 @@
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
-      }
+      },
+      "endpoint": "ts",
+      "backupUrl": "https://4u-viber.sultan.mom:443/live/7888/7888/1812.ts",
+      "backupEnabled": true
     },
     {
       "id": "bmax1",
