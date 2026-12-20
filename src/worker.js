@@ -5109,6 +5109,26 @@ export default {
     }
 
     // ========================================================
+    // RAW TS STREAM PASSTHROUGH
+    // Dedicated endpoint: /api/play.ts?id=CHANNEL_ID
+    // Uses the same channel lookup, headers, failover and viewer tracking as FLV.
+    // ========================================================
+
+    if (
+      url.pathname ===
+      "/api/play.ts"
+    ) {
+
+      return playApi(
+        request,
+        env,
+        url,
+        true
+      );
+
+    }
+
+    // ========================================================
     // HIDDEN HLS PROXY
     // ========================================================
 
