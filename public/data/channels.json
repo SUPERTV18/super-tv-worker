@@ -1411,15 +1411,17 @@
     {
       "id": "98",
       "name": "YAHALA",
-      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=4140",
+      "url": "https://4u-viber.sultan.mom:443/live/7888/7888/1854.ts",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "m3u8",
-      "backupUrl": "https://blcco.linkip.org/live/1853_.m3u8",
-      "backupEnabled": true
+      "endpoint": "ts",
+      "backupUrl": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=4140",
+      "backupEnabled": true,
+      "backup2Url": "https://blcco.linkip.org/live/1853_.m3u8",
+      "backup2Enabled": true
     },
     {
       "id": "99",
