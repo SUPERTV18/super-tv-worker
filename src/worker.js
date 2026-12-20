@@ -2025,10 +2025,15 @@ async function hlsApi(
         rangeRequested: Boolean(request.headers.get("Range"))
       };
 
-      // ALWAN segment diagnostics: inspect only a short cloned error body and
+      // OSN / ALWAN diagnostics: inspect only a short cloned error body and
       // non-sensitive response metadata. The original upstream body is untouched.
-      if (upstream.status === 403 && /^37\.49\.\d+\.\d+$/.test(targetUrl.hostname)) {
-        try {
+      if (
+        upstream.status === 403 &&
+        (
+          targetUrl.hostname === "205.237.104.193" ||
+          /^37\\.49\\.\\d+\\.\\d+$/.test(targetUrl.hostname)
+        )
+      ) {        try {
           const hint = (await upstream.clone().text())
             .replace(/<[^>]*>/g, " ")
             .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
