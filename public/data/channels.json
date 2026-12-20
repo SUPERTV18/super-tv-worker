@@ -1411,12 +1411,15 @@
     {
       "id": "98",
       "name": "YAHALA",
-      "url": "https://blcco.linkip.org/live/1853_.m3u8",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=4140",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
-      }
+      },
+      "endpoint": "m3u8",
+      "backupUrl": "https://blcco.linkip.org/live/1853_.m3u8",
+      "backupEnabled": true
     },
     {
       "id": "99",
