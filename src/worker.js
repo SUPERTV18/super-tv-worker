@@ -1971,13 +1971,45 @@ async function hlsApi(
   try {
 
     const uaSettings = await getServerUASettings();
-    const upstream =
+    let upstream =
       await fetchUpstream(
         targetUrl.toString(),
         request,
         decoded.headers,
         uaSettings.proxyUA
       );
+
+    // OSN segments on this host reject the normal proxy User-Agent with 403.
+    // Retry only these media requests once using VLC's client signature.
+    if (
+      upstream.status === 403 &&
+      targetUrl.hostname === "205.237.104.193"
+    ) {
+      const retryHeaders = getUpstreamHeaders(
+        targetUrl.toString(),
+        decoded.headers,
+        "VLC/3.0.0 LibVLC/3.0.0"
+      );
+      const retryRange = request.headers.get("Range");
+      if (retryRange) retryHeaders.Range = retryRange;
+
+      const retryResponse = await fetch(
+        targetUrl.toString(),
+        {
+          method: request.method === "HEAD" ? "HEAD" : "GET",
+          redirect: "follow",
+          headers: retryHeaders
+        }
+      );
+
+      console.log("OSN_SEGMENT_VLC_RETRY", JSON.stringify({
+        status: retryResponse.status,
+        host: targetUrl.hostname,
+        success: retryResponse.ok
+      }));
+
+      upstream = retryResponse;
+    }
 
     const contentType =
       upstream.headers.get(
@@ -2074,6 +2106,7 @@ async function hlsApi(
           decoded.headers,
           "/api/hls",
           "",
+          false,
           false,
           decoded.channelId
         );
