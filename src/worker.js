@@ -1664,11 +1664,11 @@ async function rewriteHLSManifest(
         continue;
       }
 
-      // OSN CINEMA 1/2: their source manifest publishes client-reachable
-      // HTTP TS segments on this exact host. Keep those segments direct because
+      // OSN channels 99, 101, 102, 103 and CINEMA 1/2: their source manifests
+      // publish client-reachable HTTP TS segments on this exact host. Keep them direct because
       // Worker egress receives Cloudflare error 1003 for this IP.
       if (
-        ["104", "105"].includes(String(channelId)) &&
+        ["99", "101", "102", "103", "104", "105"].includes(String(channelId)) &&
         absoluteUrl.protocol === "http:" &&
         absoluteUrl.hostname === "205.237.104.193"
       ) {
