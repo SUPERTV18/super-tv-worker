@@ -1676,10 +1676,8 @@ async function rewriteHLSManifest(
         continue;
       }
 
-      // Movies (101) and Comedy (103) publish their TS segments on this
-      // separate host; keep these segment URLs direct for the player.
+      // Keep TS segment URLs from this host direct for every channel.
       if (
-        ["101", "103"].includes(String(channelId)) &&
         absoluteUrl.protocol === "http:" &&
         absoluteUrl.hostname === "117.55.202.186"
       ) {
