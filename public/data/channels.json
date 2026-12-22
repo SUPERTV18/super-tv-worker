@@ -1421,7 +1421,12 @@
       "backupUrl": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=4140",
       "backupEnabled": true,
       "backup2Url": "https://blcco.linkip.org/live/1853_.m3u8",
-      "backup2Enabled": true
+      "backup2Enabled": true,
+      "backupHeaders": {
+        "User-Agent": "",
+        "Referer": "https://data-hosting.app-sham-tv.xyz/",
+        "Origin": "https://data-hosting.app-sham-tv.xyz"
+      }
     },
     {
       "id": "99",
