@@ -1664,11 +1664,9 @@ async function rewriteHLSManifest(
         continue;
       }
 
-      // OSN channels 99, 101, 102, 103 and CINEMA 1/2: preserve
-      // client-reachable HTTP TS segments on the known direct-source hosts.
+      // Keep TS segment URLs from this host direct for every channel.
       // Proxying these segment hosts through Worker can prevent playback.
       if (
-        ["99", "101", "102", "103", "104", "105"].includes(String(channelId)) &&
         absoluteUrl.protocol === "http:" &&
         absoluteUrl.hostname === "205.237.104.193"
       ) {
