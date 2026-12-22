@@ -1664,13 +1664,24 @@ async function rewriteHLSManifest(
         continue;
       }
 
-      // OSN channels 99, 101, 102, 103 and CINEMA 1/2: their source manifests
-      // publish client-reachable HTTP TS segments on this exact host. Keep them direct because
-      // Worker egress receives Cloudflare error 1003 for this IP.
+      // OSN channels 99, 101, 102, 103 and CINEMA 1/2: preserve
+      // client-reachable HTTP TS segments on the known direct-source hosts.
+      // Proxying these segment hosts through Worker can prevent playback.
       if (
         ["99", "101", "102", "103", "104", "105"].includes(String(channelId)) &&
         absoluteUrl.protocol === "http:" &&
         absoluteUrl.hostname === "205.237.104.193"
+      ) {
+        output.push(absolute);
+        continue;
+      }
+
+      // Movies (101) and Comedy (103) publish their TS segments on this
+      // separate host; keep these segment URLs direct for the player.
+      if (
+        ["101", "103"].includes(String(channelId)) &&
+        absoluteUrl.protocol === "http:" &&
+        absoluteUrl.hostname === "117.55.202.186"
       ) {
         output.push(absolute);
         continue;
