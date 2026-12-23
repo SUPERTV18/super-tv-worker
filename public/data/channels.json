@@ -3,13 +3,15 @@
     {
       "id": "22",
       "name": "Bein 4K",
-      "url": "https://hdr-plasma4k-extraali4k.b-cdn.net/order/4k_tod.m3u8",
+      "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_4k_hdr/index.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "m3u8"
+      "endpoint": "m3u8",
+      "backupUrl": "https://hdr-plasma4k-extraali4k.b-cdn.net/order/4k_tod.m3u8",
+      "backupEnabled": true
     },
     {
       "id": "supertv1",
