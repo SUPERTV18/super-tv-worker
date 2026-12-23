@@ -1057,7 +1057,9 @@
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "m3u8"
+      "endpoint": "m3u8",
+      "backupUrl": "https://ostoraccck.optikl.ink/main.php?id=1545&cat=thamnya_%7C_%D8%AB%D9%85%D8%A7%D9%86%D9%8A%D8%A9&server=2",
+      "backupEnabled": true
     },
     {
       "id": "58",
