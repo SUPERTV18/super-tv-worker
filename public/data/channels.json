@@ -1090,16 +1090,16 @@
     {
       "id": "60",
       "name": "Thmanyah 3 SD",
-      "url": "http://s44.prime-ott.us.ci/hls/pmThXKBguX1_S7a8Bkd75YEjEdfHPY7l_8sN5J1DtF_6pZxxUMs5C9pvqYGKEf5Km3TSK7yASdbQqtD2eUGUZVoENb2JWS-5ol2iKjBsXULUi9qBMwaOd-nT-xqytaIenj-CI7_Bd6yXnmF-Py2FZB9IcJhjFMkqqcwQzwSK9A8=.m3u8",
+      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://loca.turn-cdn.xyz/json/index.m3u8?id=026/3",
       "headers": {
-        "User-Agent": "",
-        "Referer": "",
-        "Origin": ""
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Referer": "https://data-hosting.app-sham-tv.xyz/",
+        "Origin": "https://data-hosting.app-sham-tv.xyz"
       },
       "endpoint": "m3u8",
       "backupUrl": "https://blcco.linkip.org/live/3453_.m3u8",
       "backupEnabled": true,
-      "backup2Url": "https://sham-proxy.stvlp.workers.dev/?url=https://loca.turn-cdn.xyz/json/index.m3u8?id=026/3",
+      "backup2Url": "http://s44.prime-ott.us.ci/hls/pmThXKBguX1_S7a8Bkd75YEjEdfHPY7l_8sN5J1DtF_6pZxxUMs5C9pvqYGKEf5Km3TSK7yASdbQqtD2eUGUZVoENb2JWS-5ol2iKjBsXULUi9qBMwaOd-nT-xqytaIenj-CI7_Bd6yXnmF-Py2FZB9IcJhjFMkqqcwQzwSK9A8=.m3u8",
       "backup2Enabled": true,
       "backup2Headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
