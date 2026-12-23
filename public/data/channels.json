@@ -1053,9 +1053,9 @@
       "name": "Thmanyah 3 HD",
       "url": "https://sham-proxy.stvlp.workers.dev/?url=https://loca.turn-cdn.xyz/aandsaiabbaanab/v1/index.m3u8?id=026/4",
       "headers": {
-        "User-Agent": "",
-        "Referer": "",
-        "Origin": ""
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Referer": "https://data-hosting.app-sham-tv.xyz/",
+        "Origin": "https://data-hosting.app-sham-tv.xyz"
       },
       "endpoint": "m3u8",
       "backupUrl": "https://ostoraccck.optikl.ink/main.php?id=1545&cat=thamnya_%7C_%D8%AB%D9%85%D8%A7%D9%86%D9%8A%D8%A9&server=2",
