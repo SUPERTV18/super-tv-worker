@@ -1574,16 +1574,16 @@
     {
       "id": "108",
       "name": "Alfa Alyoum",
-      "url": "https://blcco.linkip.org/live/1813_.m3u8",
+      "url": "http://primetv-ap.xubi.org/play/live.php?mac=00:1A:79:90:11:fc&stream=368970&extension=ts&play_token=",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
       "endpoint": "ts",
-      "backupUrl": "https://4u-viber.sultan.mom/live/7888/7888/1839.ts",
+      "backupUrl": "https://blcco.linkip.org/live/1813_.m3u8",
       "backupEnabled": true,
-      "backup2Url": "http://192.142.27.62:80/live/play/TkV0TFpuRm1NRFZJYWxGelVURlFZM3B4WldJcldWRkZOakJTYkRKcU5FcDFWa05rZDFGSk0zcENhejA9/368970",
+      "backup2Url": "https://4u-viber.sultan.mom/live/7888/7888/1839.ts",
       "backup2Enabled": true
     },
     {
