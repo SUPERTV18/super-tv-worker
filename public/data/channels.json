@@ -1582,7 +1582,9 @@
       },
       "endpoint": "ts",
       "backupUrl": "https://4u-viber.sultan.mom/live/7888/7888/1839.ts",
-      "backupEnabled": true
+      "backupEnabled": true,
+      "backup2Url": "http://192.142.27.62:80/live/play/TkV0TFpuRm1NRFZJYWxGelVURlFZM3B4WldJcldWRkZOakJTYkRKcU5FcDFWa05rZDFGSk0zcENhejA9/368970",
+      "backup2Enabled": true
     },
     {
       "id": "109",
