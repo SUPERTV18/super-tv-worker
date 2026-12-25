@@ -5303,9 +5303,9 @@ export default {
     }
 
     // ========================================================
-    // RAW MPEG-DASH (MPD) PASSTHROUGH
+    // MPEG-DASH (MPD) PLAYBACK
     // Dedicated endpoint: /api/play.mpd?id=CHANNEL_ID
-    // Keeps the MPD manifest and its media requests unmodified.
+    // Rewrites SegmentTemplate URLs to the signed media proxy.
     // ========================================================
 
     if (
