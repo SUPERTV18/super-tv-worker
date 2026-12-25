@@ -3207,6 +3207,11 @@ async function playApi(
           clearKeyProtectionCount: rewrittenManifest.split("urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e").length - 1,
           clearKeyLaurlCount: rewrittenManifest.split("<clearkey:Laurl").length - 1,
           defaultKidCount: rewrittenManifest.split("cenc:default_KID=").length - 1,
+          sourcePsshCount: (manifestBody.match(/<cenc:pssh\\b/gi) || []).length,
+          rewrittenPsshCount: (rewrittenManifest.match(/<cenc:pssh\\b/gi) || []).length,
+          sourceMp4ProtectionCount: (manifestBody.match(/urn:mpeg:dash:mp4protection:2011/gi) || []).length,
+          rewrittenMp4ProtectionCount: (rewrittenManifest.match(/urn:mpeg:dash:mp4protection:2011/gi) || []).length,
+          clearKeyPsshCount: (rewrittenManifest.match(/<cenc:pssh\\b[^>]*>[\\s\\S]*?<\\/cenc:pssh>/gi) || []).length,
           clearKeyNamespace: rewrittenManifest.includes("xmlns:clearkey="),
           cencNamespace: rewrittenManifest.includes("xmlns:cenc="),
           bytes: new TextEncoder().encode(rewrittenManifest).length
