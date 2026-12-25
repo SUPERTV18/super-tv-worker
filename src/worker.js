@@ -1844,7 +1844,8 @@ async function rewriteDASHManifest(
   sourceUrl,
   workerOrigin,
   channelHeaders = {},
-  channelId = ""
+  channelId = "",
+  clearKeyLicenseUrl = ""
 ) {
   const tagRegex = /<SegmentTemplate\b([^>]*)>/gi;
   let output = "";
@@ -1903,7 +1904,69 @@ async function rewriteDASHManifest(
   }
 
   output += body.slice(lastIndex);
+
+  // Advertise ClearKey only for channels with an explicitly configured license URL.
+  if (clearKeyLicenseUrl) {
+    output = addClearKeyLicenseUrlToMPD(output, clearKeyLicenseUrl);
+  }
+
   return output;
+}
+
+function escapeXmlText(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
+  let result = String(manifest || "");
+  let parsedLicenseUrl;
+  try {
+    parsedLicenseUrl = new URL(String(licenseUrl));
+    if (parsedLicenseUrl.protocol !== "https:" && parsedLicenseUrl.protocol !== "http:") return result;
+  } catch {
+    return result;
+  }
+
+  const rootMatch = result.match(/<MPD\\b([^>]*)>/i);
+  if (!rootMatch) return result;
+
+  let rootAttributes = rootMatch[1];
+  if (/xmlns:clearkey\\s*=/i.test(rootAttributes)) {
+    rootAttributes = rootAttributes.replace(/xmlns:clearkey\\s*=\\s*(["'])[^"']*\\1/i,
+      'xmlns:clearkey="http://dashif.org/guidelines/clearKey"');
+  } else {
+    rootAttributes += ' xmlns:clearkey="http://dashif.org/guidelines/clearKey"';
+  }
+  result = result.replace(rootMatch[0], "<MPD" + rootAttributes + ">");
+
+  const licenseElement = '<clearkey:Laurl Lic_type="EME-1.0">' +
+    escapeXmlText(parsedLicenseUrl.toString()) +
+    '</clearkey:Laurl>';
+  const clearKeyProtection = '<ContentProtection schemeIdUri="urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e" value="ClearKey1.0">' +
+    licenseElement +
+    '</ContentProtection>';
+
+  let adaptationSetCount = 0;
+  result = result.replace(/<AdaptationSet\\b[^>]*>[\\s\\S]*?<\\/AdaptationSet>/gi, (block) => {
+    adaptationSetCount++;
+    const protectionPattern = /<ContentProtection\\b([^>]*)>([\\s\\S]*?)<\\/ContentProtection>/gi;
+    let foundClearKey = false;
+    let updated = block.replace(protectionPattern, (full, attributes, inner) => {
+      if (!/schemeIdUri\\s*=\\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
+      foundClearKey = true;
+      const laurlPattern = /<clearkey:Laurl\\b[^>]*>[\\s\\S]*?<\\/clearkey:Laurl>/i;
+      inner = laurlPattern.test(inner) ? inner.replace(laurlPattern, licenseElement) : inner + licenseElement;
+      return '<ContentProtection' + attributes + '>' + inner + '</ContentProtection>';
+    });
+    if (foundClearKey) return updated;
+    return updated.replace(/<\\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
+  });
+
+  // Do not place DRM descriptors at an unsupported level if the MPD has no AdaptationSet.
+  return adaptationSetCount ? result : manifest;
 }
 
 function substituteDASHTemplate(target, requestUrl) {
@@ -2986,7 +3049,10 @@ async function playApi(
           finalSourceUrl,
           url.origin,
           channelHeaders,
-          String(id)
+          String(id),
+          (String(channel.drmType || "").toLowerCase() === "clearkey" || channel.clearKeyUrl || channel.licenseServerUrl)
+            ? (channel.licenseServerUrl || channel.clearKeyUrl || "")
+            : ""
         );
 
         console.log("DASH_MANIFEST_REWRITTEN", JSON.stringify({
