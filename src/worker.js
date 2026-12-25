@@ -3653,12 +3653,13 @@ function validateChannelsData(data) {
         const u = new URL(ch.url);
         if (u.protocol !== "https:" && u.protocol !== "http:") return false;
       } catch { return false; }
-      if (ch.clearKeyUrl) {
+      if (ch.clearKeyUrl || ch.licenseServerUrl) {
         try {
-          const keyUrl = new URL(ch.clearKeyUrl);
+          const keyUrl = new URL(ch.licenseServerUrl || ch.clearKeyUrl);
           if (keyUrl.protocol !== "https:" && keyUrl.protocol !== "http:") return false;
         } catch { return false; }
       }
+      if (ch.drmType && !["none", "clearkey"].includes(String(ch.drmType).toLowerCase())) return false;
     }
   }
   return total <= 2000;
