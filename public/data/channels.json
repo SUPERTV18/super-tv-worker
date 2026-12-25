@@ -1493,6 +1493,17 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "DAZN_2",
+      "name": "DAZN 2 HD",
+      "url": "https://os.prime-vip.de5.net/TVD1510/index.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "OSN": [
