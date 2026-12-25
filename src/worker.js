@@ -1960,19 +1960,19 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
   let adaptationSetCount = 0;
   result = result.replace(new RegExp("<AdaptationSet\\b[^>]*>[\\s\\S]*?</AdaptationSet>", "gi"), (block) => {
     adaptationSetCount++;
-    const protectionPattern = new RegExp("<ContentProtection\\\\b([^>]*)>([\\\\s\\\\S]*?)<\\\\/ContentProtection>", "gi");
+    const protectionPattern = new RegExp("<ContentProtection\\b([^>]*)>([\\s\\S]*?)<\\/ContentProtection>", "gi");
     let foundClearKey = false;
     let updated = block.replace(protectionPattern, (full, attributes, inner) => {
-      const clearKeyScheme = new RegExp("schemeIdUri\\\\s*=\\\\s*[\"']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e[\"']", "i");
+      const clearKeyScheme = new RegExp("schemeIdUri\\s*=\\s*[\"']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e[\"']", "i");
       if (!clearKeyScheme.test(attributes)) return full;
       foundClearKey = true;
-      const kidAttribute = new RegExp("cenc:default_KID\\\\s*=");
+      const kidAttribute = new RegExp("cenc:default_KID\\s*=");
       if (kidAttribute.test(attributes)) {
-        attributes = attributes.replace(new RegExp("cenc:default_KID\\\\s*=\\\\s*([\"'])[^\\"']*\\\\1", "i"), 'cenc:default_KID="' + keyId + '"');
+        attributes = attributes.replace(new RegExp("cenc:default_KID\\s*=\\s*[^\\s>]+", "i"), 'cenc:default_KID="' + keyId + '"');
       } else {
         attributes += defaultKid;
       }
-      const laurlPattern = new RegExp("<clearkey:Laurl\\\\b[^>]*>[\\\\s\\\\S]*?<\\\\/clearkey:Laurl>", "i");
+      const laurlPattern = new RegExp("<clearkey:Laurl\\b[^>]*>[\\s\\S]*?<\\/clearkey:Laurl>", "i");
       inner = laurlPattern.test(inner) ? inner.replace(laurlPattern, licenseElement) : inner + licenseElement;
       return '<ContentProtection' + attributes + '>' + inner + '</ContentProtection>';
     });
