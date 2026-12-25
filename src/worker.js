@@ -5136,6 +5136,26 @@ export default {
     }
 
     // ========================================================
+    // RAW MPEG-DASH (MPD) PASSTHROUGH
+    // Dedicated endpoint: /api/play.mpd?id=CHANNEL_ID
+    // Keeps the MPD manifest and its media requests unmodified.
+    // ========================================================
+
+    if (
+      url.pathname ===
+      "/api/play.mpd"
+    ) {
+
+      return playApi(
+        request,
+        env,
+        url,
+        true
+      );
+
+    }
+
+    // ========================================================
     // HIDDEN HLS PROXY
     // ========================================================
 
