@@ -1968,7 +1968,14 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
       foundClearKey = true;
       const kidAttribute = new RegExp("cenc:default_KID\\s*=");
       if (kidAttribute.test(attributes)) {
-        attributes = attributes.replace(new RegExp("cenc:default_KID\\s*=\\s*[^\\s>]+", "i"), 'cenc:default_KID="' + keyId + '"');
+        const kidName = "cenc:default_KID=";
+        const kidStart = attributes.toLowerCase().indexOf(kidName.toLowerCase());
+        const valueStart = kidStart + kidName.length;
+        const quote = attributes[valueStart] === "'" ? "'" : '"';
+        const valueEnd = attributes.indexOf(quote, valueStart + 1);
+        if (kidStart >= 0 && valueEnd > valueStart) {
+          attributes = attributes.slice(0, valueStart) + '"' + keyId + '"' + attributes.slice(valueEnd + 1);
+        }
       } else {
         attributes += defaultKid;
       }
