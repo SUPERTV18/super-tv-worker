@@ -1416,6 +1416,17 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "Arena_1",
+      "name": "Arena Sport 1 HD",
+      "url": "https://ar.prime-ott.us.ci/TVD7102/index.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "OSN": [
