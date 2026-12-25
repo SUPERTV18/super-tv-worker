@@ -1814,6 +1814,126 @@ async function rewriteURIAttributes(
 }
 
 
+
+// ============================================================
+// MPEG-DASH TEMPLATE REWRITE
+// Rewrites SegmentTemplate media/init URLs through the signed
+// media proxy. DASH template variables are substituted per request.
+// ============================================================
+
+function decodeXmlAttribute(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function encodeXmlAttribute(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+async function rewriteDASHManifest(
+  env,
+  body,
+  sourceUrl,
+  workerOrigin,
+  channelHeaders = {},
+  channelId = ""
+) {
+  const tagRegex = /<SegmentTemplate\\b([^>]*)>/gi;
+  let output = "";
+  let lastIndex = 0;
+  let match;
+
+  while ((match = tagRegex.exec(body)) !== null) {
+    output += body.slice(lastIndex, match.index);
+    let attributes = match[1];
+
+    const rewrittenAttributes = [];
+    const attrRegex = /\\b(media|initialization|index)="([^"]*)"/gi;
+    let attrMatch;
+    let attrLastIndex = 0;
+    let newAttributes = "";
+
+    while ((attrMatch = attrRegex.exec(attributes)) !== null) {
+      newAttributes += attributes.slice(attrLastIndex, attrMatch.index);
+      const attrName = attrMatch[1];
+      const template = decodeXmlAttribute(attrMatch[2]);
+
+      try {
+        const absoluteTemplate = new URL(template, sourceUrl).toString();
+        const token = await createHLSToken(
+          env,
+          absoluteTemplate,
+          channelHeaders,
+          channelId
+        );
+
+        const variables = [...template.matchAll(/\\$(RepresentationID|Number|Time|Bandwidth)(?:%0\\d+d)?\\$/g)]
+          .map(item => item[1]);
+        const uniqueVariables = [...new Set(variables)];
+        const proxyUrl = new URL("/api/hls", workerOrigin);
+        proxyUrl.searchParams.set("token", token);
+        for (const variable of uniqueVariables) {
+          proxyUrl.searchParams.set(variable, "$" + variable + "$");
+        }
+
+        newAttributes += attrMatch[0].slice(0, attrMatch[0].indexOf("=") + 1) +
+          '"' + encodeXmlAttribute(proxyUrl.toString()) + '"';
+      } catch (error) {
+        newAttributes += attrMatch[0];
+        console.warn("DASH_TEMPLATE_REWRITE_FAILED", JSON.stringify({
+          channelId: String(channelId || ""),
+          attribute: attrName,
+          reason: String(error && error.message || error).slice(0, 120)
+        }));
+      }
+
+      attrLastIndex = attrRegex.lastIndex;
+    }
+
+    newAttributes += attributes.slice(attrLastIndex);
+    output += "<SegmentTemplate" + newAttributes + ">";
+    lastIndex = tagRegex.lastIndex;
+  }
+
+  output += body.slice(lastIndex);
+  return output;
+}
+
+function substituteDASHTemplate(target, requestUrl) {
+  const params = requestUrl.searchParams;
+
+  return String(target).replace(
+    /\\$(RepresentationID|Number|Time|Bandwidth)(%0(\\d+)d)?\\$/g,
+    (placeholder, variable, format, widthText) => {
+      const value = params.get(variable);
+      if (value === null || value === "") {
+        throw new Error("Missing DASH template value: " + variable);
+      }
+
+      if (variable === "RepresentationID") {
+        if (!/^[A-Za-z0-9._-]{1,80}$/.test(value)) {
+          throw new Error("Invalid DASH RepresentationID");
+        }
+        return value;
+      }
+
+      if (!/^\\d{1,20}$/.test(value)) {
+        throw new Error("Invalid DASH numeric template value");
+      }
+
+      return widthText ? value.padStart(Number(widthText), "0") : value;
+    }
+  );
+}
+
 // ============================================================
 // LOW-COST VIEWER TRACKING (isolate-local request coalescing)
 // ============================================================
@@ -1935,8 +2055,17 @@ async function hlsApi(
     console.warn("VIEWER_TRACKING_ERROR", String(viewerError.message || viewerError));
   }
 
-  const target =
-    decoded.url;
+  let target = decoded.url;
+
+  // DASH SegmentTemplate URLs carry the substituted template values as
+  // query parameters. Resolve them only after verifying the signed token.
+  try {
+    if (/\\$(?:RepresentationID|Number|Time|Bandwidth)(?:%0\\d+d)?\\$/.test(target)) {
+      target = substituteDASHTemplate(target, url);
+    }
+  } catch (templateError) {
+    return text(String(templateError.message || "Invalid DASH template"), 400);
+  }
 
   let targetUrl;
 
@@ -2842,6 +2971,45 @@ async function playApi(
     // ========================================================
 
     if (forceRaw) {
+      // MPD manifests must be rewritten: ExoPlayer requests every media
+      // segment separately, so forwarding only the XML leaves those
+      // relative segment URLs outside the protected Worker proxy.
+      if (url.pathname === "/api/play.mpd") {
+        const manifestBody = await response.text();
+        const trimmedManifest = manifestBody.replace(/^\\uFEFF/, "").trimStart();
+        if (!trimmedManifest.startsWith("<MPD") && !trimmedManifest.startsWith("<?xml")) {
+          return text("Upstream did not return a valid MPD manifest", 502);
+        }
+
+        const rewrittenManifest = await rewriteDASHManifest(
+          env,
+          manifestBody,
+          finalSourceUrl,
+          url.origin,
+          channelHeaders,
+          String(id)
+        );
+
+        console.log("DASH_MANIFEST_REWRITTEN", JSON.stringify({
+          channelId: String(id),
+          status: response.status,
+          sourceHost: (() => { try { return new URL(finalSourceUrl).hostname; } catch { return ""; } })(),
+          templateCount: (manifestBody.match(/<SegmentTemplate\\b/gi) || []).length,
+          proxyTemplateCount: (rewrittenManifest.match(/\\/api\\/hls\\?token=/g) || []).length,
+          bytes: new TextEncoder().encode(rewrittenManifest).length
+        }));
+
+        return new Response(rewrittenManifest, {
+          status: response.status,
+          headers: {
+            "Content-Type": contentType || "application/dash+xml",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      }
+
       const rawHeaders = new Headers({
         "Content-Type": contentType || "application/octet-stream",
         "Access-Control-Allow-Origin": "*",
