@@ -1930,45 +1930,60 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
     return result;
   }
 
-  const rootMatch = result.match(/<MPD\b([^>]*)>/i);
+  // ExoPlayer needs the ClearKey system ID and the content KID to identify
+  // the matching DRM scheme from a DASH manifest. The Laurl alone is not
+  // sufficient when the manifest does not advertise cenc:default_KID.
+  const keyId = String(parsedLicenseUrl.searchParams.get("keyid") || "").toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(keyId)) return result;
+
+  const rootMatch = result.match(/<MPD\\b([^>]*)>/i);
   if (!rootMatch) return result;
 
   let rootAttributes = rootMatch[1];
-  if (/xmlns:clearkey\s*=/i.test(rootAttributes)) {
-    rootAttributes = rootAttributes.replace(/xmlns:clearkey\s*=\s*(["'])[^"']*\1/i,
+  if (/xmlns:clearkey\\s*=/i.test(rootAttributes)) {
+    rootAttributes = rootAttributes.replace(/xmlns:clearkey\\s*=\\s*(["'])[^"']*\\1/i,
       'xmlns:clearkey="http://dashif.org/guidelines/clearKey"');
   } else {
     rootAttributes += ' xmlns:clearkey="http://dashif.org/guidelines/clearKey"';
+  }
+  if (!/xmlns:cenc\\s*=/.test(rootAttributes)) {
+    rootAttributes += ' xmlns:cenc="urn:mpeg:cenc:2013"';
   }
   result = result.replace(rootMatch[0], "<MPD" + rootAttributes + ">");
 
   const licenseElement = '<clearkey:Laurl Lic_type="EME-1.0">' +
     escapeXmlText(parsedLicenseUrl.toString()) +
     '</clearkey:Laurl>';
-  const clearKeyProtection = '<ContentProtection schemeIdUri="urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e" value="ClearKey1.0">' +
+  const clearKeyUuid = "urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e";
+  const defaultKid = ' cenc:default_KID="' + keyId + '"';
+  const clearKeyProtection = '<ContentProtection schemeIdUri="' + clearKeyUuid +
+    '" value="ClearKey1.0"' + defaultKid + '>' +
     licenseElement +
     '</ContentProtection>';
 
   let adaptationSetCount = 0;
-  result = result.replace(new RegExp("<AdaptationSet\\b[^>]*>[\\s\\S]*?</AdaptationSet>", "gi"), (block) => {
+  result = result.replace(new RegExp("<AdaptationSet\\\\b[^>]*>[\\\\s\\\\S]*?</AdaptationSet>", "gi"), (block) => {
     adaptationSetCount++;
-    const protectionPattern = /<ContentProtection\b([^>]*)>([\s\S]*?)<\/ContentProtection>/gi;
+    const protectionPattern = /<ContentProtection\\b([^>]*)>([\\s\\S]*?)<\\/ContentProtection>/gi;
     let foundClearKey = false;
     let updated = block.replace(protectionPattern, (full, attributes, inner) => {
-      if (!/schemeIdUri\s*=\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
+      if (!/schemeIdUri\\s*=\\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
       foundClearKey = true;
-      const laurlPattern = /<clearkey:Laurl\b[^>]*>[\s\S]*?<\/clearkey:Laurl>/i;
+      if (/cenc:default_KID\\s*=/.test(attributes)) {
+        attributes = attributes.replace(/cenc:default_KID\\s*=\\s*(["'])[^"']*\\1/i, 'cenc:default_KID="' + keyId + '"');
+      } else {
+        attributes += defaultKid;
+      }
+      const laurlPattern = /<clearkey:Laurl\\b[^>]*>[\\s\\S]*?<\\/clearkey:Laurl>/i;
       inner = laurlPattern.test(inner) ? inner.replace(laurlPattern, licenseElement) : inner + licenseElement;
       return '<ContentProtection' + attributes + '>' + inner + '</ContentProtection>';
     });
     if (foundClearKey) return updated;
-    return updated.replace(/<\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
+    return updated.replace(/<\\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
   });
 
-  // Do not place DRM descriptors at an unsupported level if the MPD has no AdaptationSet.
   return adaptationSetCount ? result : manifest;
 }
-
 function clearKeyHexToBase64Url(hex) {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
