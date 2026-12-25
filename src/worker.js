@@ -3201,10 +3201,16 @@ async function playApi(
           channelId: String(id),
           status: response.status,
           sourceHost: (() => { try { return new URL(finalSourceUrl).hostname; } catch { return ""; } })(),
-          templateCount: (manifestBody.match(/<SegmentTemplate\b/gi) || []).length,
-          proxyTemplateCount: (rewrittenManifest.match(/\/api\/hls\?token=/g) || []).length,
+          templateCount: manifestBody.split("<SegmentTemplate").length - 1,
+          proxyTemplateCount: rewrittenManifest.split("/api/hls?token=").length - 1,
+          adaptationSetCount: rewrittenManifest.split("<AdaptationSet").length - 1,
+          clearKeyProtectionCount: rewrittenManifest.split("urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e").length - 1,
+          clearKeyLaurlCount: rewrittenManifest.split("<clearkey:Laurl").length - 1,
+          defaultKidCount: rewrittenManifest.split("cenc:default_KID=").length - 1,
+          clearKeyNamespace: rewrittenManifest.includes("xmlns:clearkey="),
+          cencNamespace: rewrittenManifest.includes("xmlns:cenc="),
           bytes: new TextEncoder().encode(rewrittenManifest).length
-        }));
+        }));;
 
         return new Response(rewrittenManifest, {
           status: response.status,
