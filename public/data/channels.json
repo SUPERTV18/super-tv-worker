@@ -1482,6 +1482,17 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "DAZN_1",
+      "name": "DAZN 1 HD",
+      "url": "https://os.prime-vip.de5.net/TVD0156/index.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "OSN": [
