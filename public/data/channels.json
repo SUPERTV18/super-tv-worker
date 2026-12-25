@@ -1438,6 +1438,17 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "Arena_3",
+      "name": "Arena Sport 3 HD",
+      "url": "https://ar.prime-ott.us.ci/TVD7114/index.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "OSN": [
