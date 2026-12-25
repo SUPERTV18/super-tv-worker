@@ -3235,7 +3235,7 @@ async function playApi(
             for (const match of manifestBody.matchAll(/\bcenc:default_KID\s*=\s*["']([^"']+)["']/gi)) {
               kids.push(...String(match[1]).toLowerCase().split(/\s+/));
             }
-            return configuredClearKeyId ? kids.filter(kid => kid === configuredClearKeyId).length : 0;
+            return configuredClearKeyId ? kids.filter(kid => kid.replace(/-/g, "") === configuredClearKeyId).length : 0;
           })(),
           sourceMp4ProtectionCount: manifestBody.split("urn:mpeg:dash:mp4protection:2011").length - 1,
           rewrittenMp4ProtectionCount: rewrittenManifest.split("urn:mpeg:dash:mp4protection:2011").length - 1,
