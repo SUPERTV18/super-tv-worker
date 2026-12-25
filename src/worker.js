@@ -1855,7 +1855,6 @@ async function rewriteDASHManifest(
     output += body.slice(lastIndex, match.index);
     let attributes = match[1];
 
-    const rewrittenAttributes = [];
     const attrRegex = /\b(media|initialization|index)="([^"]*)"/gi;
     let attrMatch;
     let attrLastIndex = 0;
@@ -2060,7 +2059,7 @@ async function hlsApi(
   // DASH SegmentTemplate URLs carry the substituted template values as
   // query parameters. Resolve them only after verifying the signed token.
   try {
-    if (/\\$(?:RepresentationID|Number|Time|Bandwidth)(?:%0\\d+d)?\\$/.test(target)) {
+    if (/\$(?:RepresentationID|Number|Time|Bandwidth)(?:%0\d+d)?\$/.test(target)) {
       target = substituteDASHTemplate(target, url);
     }
   } catch (templateError) {
@@ -2976,7 +2975,7 @@ async function playApi(
       // relative segment URLs outside the protected Worker proxy.
       if (url.pathname === "/api/play.mpd") {
         const manifestBody = await response.text();
-        const trimmedManifest = manifestBody.replace(/^\\uFEFF/, "").trimStart();
+        const trimmedManifest = manifestBody.replace(/^\uFEFF/, "").trimStart();
         if (!trimmedManifest.startsWith("<MPD") && !trimmedManifest.startsWith("<?xml")) {
           return text("Upstream did not return a valid MPD manifest", 502);
         }
@@ -2994,8 +2993,8 @@ async function playApi(
           channelId: String(id),
           status: response.status,
           sourceHost: (() => { try { return new URL(finalSourceUrl).hostname; } catch { return ""; } })(),
-          templateCount: (manifestBody.match(/<SegmentTemplate\\b/gi) || []).length,
-          proxyTemplateCount: (rewrittenManifest.match(/\\/api\\/hls\\?token=/g) || []).length,
+          templateCount: (manifestBody.match(/<SegmentTemplate\b/gi) || []).length,
+          proxyTemplateCount: (rewrittenManifest.match(/\/api\/hls\?token=/g) || []).length,
           bytes: new TextEncoder().encode(rewrittenManifest).length
         }));
 
