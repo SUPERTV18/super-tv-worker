@@ -1427,6 +1427,18 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "Arena_2",
+      "name": "Arena Sport 2 HD",
+      "url": "https://otte.live.fly.ww.aiv-cdn.net/fra-nitro/live/clients/dash/enc/rhf2dwosdt/out/v1/ee550d2a68d846c797e6ce4de2e8b76d/cenc.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      },
+      "clearKeyUrl": "https://clkey.vercel.app/api/results.php?keyid=69a5aa835a061ce64a630d1046727e40&key=d02feac8a999bd06bf4059bf33411749"
     }
   ],
   "OSN": [
