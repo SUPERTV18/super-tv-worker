@@ -1969,6 +1969,119 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
   return adaptationSetCount ? result : manifest;
 }
 
+function clearKeyHexToBase64Url(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
+  }
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\\+/g, "-")
+    .replace(/\\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function clearKeyBase64UrlToHex(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) return "";
+  try {
+    const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+    return Array.from(binary, char => char.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  } catch {
+    return "";
+  }
+}
+
+async function clearKeyApi(request, env, url) {
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json; charset=utf-8"
+  };
+
+  if (request.method !== "POST") {
+    return new Response(JSON.stringify({ error: "POST required" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Allow": "POST, OPTIONS" }
+    });
+  }
+
+  const channelId = String(url.searchParams.get("id") || "").trim();
+  if (!channelId || channelId.length > 100) {
+    return new Response(JSON.stringify({ error: "Invalid channel" }), { status: 400, headers: corsHeaders });
+  }
+
+  let data;
+  try {
+    data = await loadChannels(env);
+  } catch {
+    return new Response(JSON.stringify({ error: "Channel configuration unavailable" }), { status: 503, headers: corsHeaders });
+  }
+
+  let channel = null;
+  for (const group of Object.values(data || {})) {
+    if (!Array.isArray(group)) continue;
+    channel = group.find(item => String(item.id) === channelId) || null;
+    if (channel) break;
+  }
+
+  if (!channel) {
+    return new Response(JSON.stringify({ error: "Channel not found" }), { status: 404, headers: corsHeaders });
+  }
+
+  const configuredLicenseUrl = String(channel.licenseServerUrl || channel.clearKeyUrl || "").trim();
+  if (!configuredLicenseUrl) {
+    return new Response(JSON.stringify({ error: "ClearKey is not configured" }), { status: 404, headers: corsHeaders });
+  }
+
+  let licenseUrl;
+  try {
+    licenseUrl = new URL(configuredLicenseUrl);
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid ClearKey configuration" }), { status: 500, headers: corsHeaders });
+  }
+
+  if (licenseUrl.protocol !== "https:" && licenseUrl.protocol !== "http:") {
+    return new Response(JSON.stringify({ error: "Invalid ClearKey configuration" }), { status: 500, headers: corsHeaders });
+  }
+
+  const keyId = String(licenseUrl.searchParams.get("keyid") || "").toLowerCase();
+  const key = String(licenseUrl.searchParams.get("key") || "").toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(keyId) || !/^[a-f0-9]{32}$/.test(key)) {
+    return new Response(JSON.stringify({ error: "Unsupported ClearKey key configuration" }), { status: 500, headers: corsHeaders });
+  }
+
+  let challenge;
+  try {
+    challenge = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid ClearKey challenge" }), { status: 400, headers: corsHeaders });
+  }
+
+  if (!challenge || typeof challenge !== "object" || Array.isArray(challenge)) {
+    return new Response(JSON.stringify({ error: "Invalid ClearKey challenge" }), { status: 400, headers: corsHeaders });
+  }
+
+  if (Array.isArray(challenge.kids) && challenge.kids.length) {
+    const requestedKids = challenge.kids.map(clearKeyBase64UrlToHex).filter(Boolean);
+    if (!requestedKids.includes(keyId)) {
+      return new Response(JSON.stringify({ error: "Requested key is not available" }), { status: 403, headers: corsHeaders });
+    }
+  }
+
+  const license = {
+    keys: [{
+      kty: "oct",
+      kid: clearKeyHexToBase64Url(keyId),
+      k: clearKeyHexToBase64Url(key)
+    }],
+    type: "temporary"
+  };
+
+  return new Response(JSON.stringify(license), { status: 200, headers: corsHeaders });
+}
+
 function substituteDASHTemplate(target, requestUrl) {
   const params = requestUrl.searchParams;
 
@@ -3043,6 +3156,10 @@ async function playApi(
           return text("Upstream did not return a valid MPD manifest", 502);
         }
 
+        const hasClearKey = !!(channel.licenseServerUrl || channel.clearKeyUrl) ||
+          String(channel.drmType || "").toLowerCase() === "clearkey";
+        const clearKeyProxyUrl = new URL("/api/clearkey", url.origin);
+        clearKeyProxyUrl.searchParams.set("id", String(id));
         const rewrittenManifest = await rewriteDASHManifest(
           env,
           manifestBody,
@@ -3050,9 +3167,7 @@ async function playApi(
           url.origin,
           channelHeaders,
           String(id),
-          (String(channel.drmType || "").toLowerCase() === "clearkey" || channel.clearKeyUrl || channel.licenseServerUrl)
-            ? (channel.licenseServerUrl || channel.clearKeyUrl || "")
-            : ""
+          hasClearKey ? clearKeyProxyUrl.toString() : ""
         );
 
         console.log("DASH_MANIFEST_REWRITTEN", JSON.stringify({
@@ -5302,6 +5417,16 @@ export default {
 
     if (url.pathname.startsWith("/api/admin/")) {
       return adminApi(request, env, url);
+    }
+
+    // ========================================================
+    // CLEARKEY LICENSE ADAPTER
+    // Converts ExoPlayer EME ClearKey challenges into the JSON
+    // license response expected by the existing app player.
+    // ========================================================
+
+    if (url.pathname === "/api/clearkey") {
+      return clearKeyApi(request, env, url);
     }
 
     // ========================================================
