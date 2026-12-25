@@ -1449,6 +1449,17 @@
         "Referer": "",
         "Origin": ""
       }
+    },
+    {
+      "id": "Eleven 1",
+      "name": "Eleven Sports 1",
+      "url": "https://os.prime-vip.de5.net/TVC6411/index.mpd",
+      "endpoint": "mpd",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "OSN": [
