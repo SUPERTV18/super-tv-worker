@@ -1930,12 +1930,12 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
     return result;
   }
 
-  const rootMatch = result.match(/<MPD\\b([^>]*)>/i);
+  const rootMatch = result.match(/<MPD\b([^>]*)>/i);
   if (!rootMatch) return result;
 
   let rootAttributes = rootMatch[1];
-  if (/xmlns:clearkey\\s*=/i.test(rootAttributes)) {
-    rootAttributes = rootAttributes.replace(/xmlns:clearkey\\s*=\\s*(["'])[^"']*\\1/i,
+  if (/xmlns:clearkey\s*=/i.test(rootAttributes)) {
+    rootAttributes = rootAttributes.replace(/xmlns:clearkey\s*=\s*(["'])[^"']*\1/i,
       'xmlns:clearkey="http://dashif.org/guidelines/clearKey"');
   } else {
     rootAttributes += ' xmlns:clearkey="http://dashif.org/guidelines/clearKey"';
@@ -1950,19 +1950,19 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
     '</ContentProtection>';
 
   let adaptationSetCount = 0;
-  result = result.replace(/<AdaptationSet\\b[^>]*>[\\s\\S]*?<\\/AdaptationSet>/gi, (block) => {
+  result = result.replace(/<AdaptationSet\b[^>]*>[\s\S]*?<\/AdaptationSet>/gi, (block) => {
     adaptationSetCount++;
-    const protectionPattern = /<ContentProtection\\b([^>]*)>([\\s\\S]*?)<\\/ContentProtection>/gi;
+    const protectionPattern = /<ContentProtection\b([^>]*)>([\s\S]*?)<\/ContentProtection>/gi;
     let foundClearKey = false;
     let updated = block.replace(protectionPattern, (full, attributes, inner) => {
-      if (!/schemeIdUri\\s*=\\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
+      if (!/schemeIdUri\s*=\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
       foundClearKey = true;
-      const laurlPattern = /<clearkey:Laurl\\b[^>]*>[\\s\\S]*?<\\/clearkey:Laurl>/i;
+      const laurlPattern = /<clearkey:Laurl\b[^>]*>[\s\S]*?<\/clearkey:Laurl>/i;
       inner = laurlPattern.test(inner) ? inner.replace(laurlPattern, licenseElement) : inner + licenseElement;
       return '<ContentProtection' + attributes + '>' + inner + '</ContentProtection>';
     });
     if (foundClearKey) return updated;
-    return updated.replace(/<\\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
+    return updated.replace(/<\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
   });
 
   // Do not place DRM descriptors at an unsupported level if the MPD has no AdaptationSet.
