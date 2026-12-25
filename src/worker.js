@@ -1960,22 +1960,24 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
   let adaptationSetCount = 0;
   result = result.replace(new RegExp("<AdaptationSet\\b[^>]*>[\\s\\S]*?</AdaptationSet>", "gi"), (block) => {
     adaptationSetCount++;
-    const protectionPattern = /<ContentProtection\b([^>]*)>([\s\S]*?)<\/ContentProtection>/gi;
+    const protectionPattern = new RegExp("<ContentProtection\\\\b([^>]*)>([\\\\s\\\\S]*?)<\\\\/ContentProtection>", "gi");
     let foundClearKey = false;
     let updated = block.replace(protectionPattern, (full, attributes, inner) => {
-      if (!/schemeIdUri\s*=\s*["']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e["']/i.test(attributes)) return full;
+      const clearKeyScheme = new RegExp("schemeIdUri\\\\s*=\\\\s*[\"']urn:uuid:e2719d58-a985-b3c9-781a-b030af78d30e[\"']", "i");
+      if (!clearKeyScheme.test(attributes)) return full;
       foundClearKey = true;
-      if (/cenc:default_KID\s*=/.test(attributes)) {
-        attributes = attributes.replace(/cenc:default_KID\s*=\s*(["'])[^"']*\1/i, 'cenc:default_KID="' + keyId + '"');
+      const kidAttribute = new RegExp("cenc:default_KID\\\\s*=");
+      if (kidAttribute.test(attributes)) {
+        attributes = attributes.replace(new RegExp("cenc:default_KID\\\\s*=\\\\s*([\"'])[^\\"']*\\\\1", "i"), 'cenc:default_KID="' + keyId + '"');
       } else {
         attributes += defaultKid;
       }
-      const laurlPattern = /<clearkey:Laurl\b[^>]*>[\s\S]*?<\/clearkey:Laurl>/i;
+      const laurlPattern = new RegExp("<clearkey:Laurl\\\\b[^>]*>[\\\\s\\\\S]*?<\\\\/clearkey:Laurl>", "i");
       inner = laurlPattern.test(inner) ? inner.replace(laurlPattern, licenseElement) : inner + licenseElement;
       return '<ContentProtection' + attributes + '>' + inner + '</ContentProtection>';
     });
     if (foundClearKey) return updated;
-    return updated.replace(/<\/AdaptationSet>/i, clearKeyProtection + '</AdaptationSet>');
+    return updated.replace(new RegExp("</AdaptationSet>", "i"), clearKeyProtection + '</AdaptationSet>');
   });
 
   return adaptationSetCount ? result : manifest;
