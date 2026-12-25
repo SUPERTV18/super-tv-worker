@@ -1845,7 +1845,8 @@ async function rewriteDASHManifest(
   workerOrigin,
   channelHeaders = {},
   channelId = "",
-  clearKeyLicenseUrl = ""
+  clearKeyLicenseUrl = "",
+  clearKeyKeyId = ""
 ) {
   const tagRegex = /<SegmentTemplate\b([^>]*)>/gi;
   let output = "";
@@ -1907,7 +1908,7 @@ async function rewriteDASHManifest(
 
   // Advertise ClearKey only for channels with an explicitly configured license URL.
   if (clearKeyLicenseUrl) {
-    output = addClearKeyLicenseUrlToMPD(output, clearKeyLicenseUrl);
+    output = addClearKeyLicenseUrlToMPD(output, clearKeyLicenseUrl, clearKeyKeyId);
   }
 
   return output;
@@ -1920,7 +1921,7 @@ function escapeXmlText(value) {
     .replace(/>/g, "&gt;");
 }
 
-function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
+function addClearKeyLicenseUrlToMPD(manifest, licenseUrl, configuredKeyId = "") {
   let result = String(manifest || "");
   let parsedLicenseUrl;
   try {
@@ -1931,7 +1932,7 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
   }
 
   // ExoPlayer needs the ClearKey system ID and content KID in the DASH manifest.
-  const keyId = String(parsedLicenseUrl.searchParams.get("keyid") || "").toLowerCase();
+  const keyId = String(configuredKeyId || parsedLicenseUrl.searchParams.get("keyid") || "").toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(keyId)) return result;
 
   const rootMatch = result.match(/<MPD\b([^>]*)>/i);
@@ -3180,6 +3181,11 @@ async function playApi(
           String(channel.drmType || "").toLowerCase() === "clearkey";
         const clearKeyProxyUrl = new URL("/api/clearkey", url.origin);
         clearKeyProxyUrl.searchParams.set("id", String(id));
+        let configuredClearKeyId = "";
+        try {
+          const configuredClearKeyUrl = new URL(String(channel.licenseServerUrl || channel.clearKeyUrl || ""));
+          configuredClearKeyId = String(configuredClearKeyUrl.searchParams.get("keyid") || "").toLowerCase();
+        } catch {}
         const rewrittenManifest = await rewriteDASHManifest(
           env,
           manifestBody,
@@ -3187,7 +3193,8 @@ async function playApi(
           url.origin,
           channelHeaders,
           String(id),
-          hasClearKey ? clearKeyProxyUrl.toString() : ""
+          hasClearKey ? clearKeyProxyUrl.toString() : "",
+          configuredClearKeyId
         );
 
         console.log("DASH_MANIFEST_REWRITTEN", JSON.stringify({
