@@ -1846,7 +1846,7 @@ async function rewriteDASHManifest(
   channelHeaders = {},
   channelId = ""
 ) {
-  const tagRegex = /<SegmentTemplate\\b([^>]*)>/gi;
+  const tagRegex = /<SegmentTemplate\b([^>]*)>/gi;
   let output = "";
   let lastIndex = 0;
   let match;
@@ -1856,7 +1856,7 @@ async function rewriteDASHManifest(
     let attributes = match[1];
 
     const rewrittenAttributes = [];
-    const attrRegex = /\\b(media|initialization|index)="([^"]*)"/gi;
+    const attrRegex = /\b(media|initialization|index)="([^"]*)"/gi;
     let attrMatch;
     let attrLastIndex = 0;
     let newAttributes = "";
@@ -1875,17 +1875,17 @@ async function rewriteDASHManifest(
           channelId
         );
 
-        const variables = [...template.matchAll(/\\$(RepresentationID|Number|Time|Bandwidth)(?:%0\\d+d)?\\$/g)]
+        const variables = [...template.matchAll(/\$(RepresentationID|Number|Time|Bandwidth)(?:%0\d+d)?\$/g)]
           .map(item => item[1]);
         const uniqueVariables = [...new Set(variables)];
         const proxyUrl = new URL("/api/hls", workerOrigin);
         proxyUrl.searchParams.set("token", token);
-        for (const variable of uniqueVariables) {
-          proxyUrl.searchParams.set(variable, "$" + variable + "$");
-        }
+        const templateQuery = uniqueVariables
+          .map(variable => "&" + variable + "=$" + variable + "$")
+          .join("");
 
         newAttributes += attrMatch[0].slice(0, attrMatch[0].indexOf("=") + 1) +
-          '"' + encodeXmlAttribute(proxyUrl.toString()) + '"';
+          '"' + encodeXmlAttribute(proxyUrl.toString() + templateQuery) + '"';
       } catch (error) {
         newAttributes += attrMatch[0];
         console.warn("DASH_TEMPLATE_REWRITE_FAILED", JSON.stringify({
@@ -1911,7 +1911,7 @@ function substituteDASHTemplate(target, requestUrl) {
   const params = requestUrl.searchParams;
 
   return String(target).replace(
-    /\\$(RepresentationID|Number|Time|Bandwidth)(%0(\\d+)d)?\\$/g,
+    /\$(RepresentationID|Number|Time|Bandwidth)(%0(\d+)d)?\$/g,
     (placeholder, variable, format, widthText) => {
       const value = params.get(variable);
       if (value === null || value === "") {
@@ -1925,7 +1925,7 @@ function substituteDASHTemplate(target, requestUrl) {
         return value;
       }
 
-      if (!/^\\d{1,20}$/.test(value)) {
+      if (!/^\d{1,20}$/.test(value)) {
         throw new Error("Invalid DASH numeric template value");
       }
 
