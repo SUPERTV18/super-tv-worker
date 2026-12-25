@@ -1950,7 +1950,7 @@ function addClearKeyLicenseUrlToMPD(manifest, licenseUrl) {
     '</ContentProtection>';
 
   let adaptationSetCount = 0;
-  result = result.replace(/<AdaptationSet\b[^>]*>[\s\S]*?<\/AdaptationSet>/gi, (block) => {
+  result = result.replace(new RegExp("<AdaptationSet\\b[^>]*>[\\s\\S]*?</AdaptationSet>", "gi"), (block) => {
     adaptationSetCount++;
     const protectionPattern = /<ContentProtection\b([^>]*)>([\s\S]*?)<\/ContentProtection>/gi;
     let foundClearKey = false;
