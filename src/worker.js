@@ -3209,6 +3209,34 @@ async function playApi(
           defaultKidCount: rewrittenManifest.split("cenc:default_KID=").length - 1,
           sourcePsshCount: manifestBody.split("<cenc:pssh").length - 1,
           rewrittenPsshCount: rewrittenManifest.split("<cenc:pssh").length - 1,
+          sourcePsshSystemIds: (() => {
+            const ids = new Set();
+            for (const match of manifestBody.matchAll(/<cenc:pssh\\b[^>]*>([\\s\\S]*?)<\\/cenc:pssh>/gi)) {
+              try {
+                const raw = atob(String(match[1] || "").replace(/\\s+/g, ""));
+                if (raw.length < 28 || raw.slice(4, 8) !== "pssh") continue;
+                const hex = Array.from(raw.slice(12, 28), char => char.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+                const uuid = hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+                ids.add(uuid);
+              } catch {}
+            }
+            return Array.from(ids);
+          })(),
+          sourceProtectionSchemes: (() => {
+            const schemes = new Set();
+            for (const match of manifestBody.matchAll(/<ContentProtection\\b([^>]*)>/gi)) {
+              const scheme = String((match[1].match(/\\bschemeIdUri\\s*=\\s*["']([^"']+)["']/i) || [])[1] || "").toLowerCase();
+              if (scheme) schemes.add(scheme);
+            }
+            return Array.from(schemes);
+          })(),
+          sourceDefaultKidMatchesConfigured: (() => {
+            const kids = [];
+            for (const match of manifestBody.matchAll(/\\bcenc:default_KID\\s*=\\s*["']([^"']+)["']/gi)) {
+              kids.push(...String(match[1]).toLowerCase().split(/\\s+/));
+            }
+            return configuredClearKeyId ? kids.filter(kid => kid === configuredClearKeyId).length : 0;
+          })(),
           sourceMp4ProtectionCount: manifestBody.split("urn:mpeg:dash:mp4protection:2011").length - 1,
           rewrittenMp4ProtectionCount: rewrittenManifest.split("urn:mpeg:dash:mp4protection:2011").length - 1,
           clearKeyPsshCount: rewrittenManifest.split("<cenc:pssh").length - 1,
