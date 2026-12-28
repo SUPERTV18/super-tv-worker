@@ -1510,15 +1510,15 @@
     {
       "id": "98",
       "name": "YAHALA",
-      "url": "http://195.128.27.253:2095/live/4116039046/6281134156/1573593.ts",
+      "url": "https://os.prime-vip.de5.net/TVD1355/index.mpd",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "ts",
+      "endpoint": "mpd",
       "backupUrl": "https://sham-proxy.stvlp.workers.dev/?url=https://data-hosting.app-sham-tv.xyz/flu/auth3.m3u8?id=4140",
-      "backupEnabled": false,
+      "backupEnabled": true,
       "backup2Url": "https://blcco.linkip.org/live/1853_.m3u8",
       "backup2Enabled": false,
       "backupHeaders": {
