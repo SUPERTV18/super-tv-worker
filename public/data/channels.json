@@ -190,13 +190,15 @@
     {
       "id": "b3_4K",
       "name": "Bein Sports 3 4K",
-      "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8",
+      "url": "https://ostoraccck.optikl.ink/main.php?id=4&cat=bein&server=3",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "m3u8"
+      "endpoint": "m3u8",
+      "backupUrl": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8",
+      "backupEnabled": true
     }
   ],
   "Bein Sports fhd": [
