@@ -3144,6 +3144,32 @@ async function playApi(
 
     if (!response.ok) {
 
+      // Some optikl.ink PHP endpoints redirect to a CDN that rejects
+      // Cloudflare Worker egress with HTTP 403, although the source is
+      // reachable from the viewer's device. For this specific PHP source
+      // family, hand the original URL to the app player as a client-side
+      // redirect instead of returning a dead 403 response.
+      if (response.status === 403) {
+        let canUseClientRedirect = false;
+        try {
+          const directSource = new URL(primaryUrlOrig);
+          canUseClientRedirect =
+            directSource.protocol === "https:" &&
+            /\\.php$/i.test(directSource.pathname) &&
+            /(^|\\.)optikl\\.ink$/i.test(directSource.hostname);
+        } catch {}
+        if (canUseClientRedirect) {
+          try { await response.body?.cancel(); } catch {}
+          console.warn("PHP_CLIENT_REDIRECT_FALLBACK", JSON.stringify({
+            channelId: String(id),
+            sourceHost: (() => { try { return new URL(primaryUrlOrig).hostname; } catch { return ""; } })(),
+            upstreamStatus: response.status,
+            finalHost: finalTargetHost
+          }));
+          return Response.redirect(primaryUrlOrig, 302);
+        }
+      }
+
       return text(
         `Upstream error: ${response.status}`,
         response.status
