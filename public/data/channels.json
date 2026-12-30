@@ -1583,20 +1583,22 @@
     {
       "id": "102",
       "name": "Action",
-      "url": "https://sham-proxy.stvlp.workers.dev/?url=https://az-v.turn-cdn.xyz/flu/auth3.m3u8?id=4484",
+      "url": "https://ostoraccck.optikl.ink/main.php?id=88&cat=osn&server=1",
       "headers": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Referer": "https://data-hosting.app-sham-tv.xyz/",
         "Origin": "https://data-hosting.app-sham-tv.xyz"
       },
       "endpoint": "m3u8",
-      "backupUrl": "https://blcco.linkip.org/live/1849_.m3u8",
+      "backupUrl": "https://sham-proxy.stvlp.workers.dev/?url=https://az-v.turn-cdn.xyz/flu/auth3.m3u8?id=4484",
       "backupEnabled": true,
       "backupHeaders": {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Referer": "https://data-hosting.app-sham-tv.xyz/",
         "Origin": "https://data-hosting.app-sham-tv.xyz"
-      }
+      },
+      "backup2Url": "https://blcco.linkip.org/live/1849_.m3u8",
+      "backup2Enabled": true
     },
     {
       "id": "103",
