@@ -1257,6 +1257,17 @@
         "Origin": ""
       },
       "endpoint": "m3u8"
+    },
+    {
+      "id": "al_rab3a2",
+      "name": "alr",
+      "url": "https://ostoraccck.optikl.ink/main.php?id=1021&cat=%D9%82%D9%86%D9%88%D8%A7%D8%AA_%D8%B9%D8%B1%D8%A7%D9%82%D9%8A%D8%A9&server=1",
+      "endpoint": "m3u8",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
     }
   ],
   "SPORT EN": [
