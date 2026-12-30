@@ -1690,6 +1690,17 @@
       "backupEnabled": true
     },
     {
+      "id": "110",
+      "name": "ALFA ALFAN",
+      "url": "https://ostoraccck.optikl.ink/main.php?id=863&cat=osn&server=1",
+      "endpoint": "m3u8",
+      "headers": {
+        "User-Agent": "",
+        "Referer": "",
+        "Origin": ""
+      }
+    },
+    {
       "id": "bmax1",
       "name": "Bein Max 1 (multi)",
       "url": "https://prod-fastly-eu-west-1.video.pscp.tv/Transcoding/v1/hls/7vTUEaHKEVYKJgAQNa1LgLHpjp5vlfeOUmU9Duk0mgFVAvi_y-7qwDcHrnvUEUGrnXqX1yJyfnPVx_eEM8KqPg/non_transcode/eu-west-1/periscope-replay-direct-prod-eu-west-1-public/master_dynamic_delta.m3u8?type=live",
@@ -1883,17 +1894,6 @@
       "id": "bmax4_360",
       "name": "Bein Max 4 (360)",
       "url": "https://supertv.super-stv.workers.dev/?url=http://h42.reelpush.online/live/31009988005/index.m3u8",
-      "headers": {
-        "User-Agent": "",
-        "Referer": "",
-        "Origin": ""
-      }
-    },
-    {
-      "id": "110",
-      "name": "ALFA ALFAN",
-      "url": "https://ostoraccck.optikl.ink/main.php?id=863&cat=osn&server=1",
-      "endpoint": "m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
