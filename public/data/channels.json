@@ -1683,14 +1683,14 @@
     {
       "id": "109",
       "name": "Alfa Alsafwa",
-      "url": "https://blcco.linkip.org/live/1826_.m3u8",
+      "url": "https://ostoraccck.optikl.ink/main.php?id=87&cat=osn&server=1",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
-      "endpoint": "ts",
-      "backupUrl": "https://4u-viber.sultan.mom:443/live/7888/7888/1812.ts",
+      "endpoint": "m3u8",
+      "backupUrl": "https://blcco.linkip.org/live/1826_.m3u8",
       "backupEnabled": true
     },
     {
