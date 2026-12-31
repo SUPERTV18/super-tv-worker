@@ -3155,8 +3155,8 @@ async function playApi(
           const directSource = new URL(primaryUrlOrig);
           canUseClientRedirect =
             directSource.protocol === "https:" &&
-            /\\.php$/i.test(directSource.pathname) &&
-            /(^|\\.)optikl\\.ink$/i.test(directSource.hostname);
+            /\.php$/i.test(directSource.pathname) &&
+            /(^|\.)optikl\.ink$/i.test(directSource.hostname);
         } catch {}
         if (canUseClientRedirect) {
           try { await response.body?.cancel(); } catch {}
