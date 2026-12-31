@@ -1737,7 +1737,9 @@
         "Referer": "",
         "Origin": ""
       }
-    },
+    }
+  ],
+  "BEIN MAX": [
     {
       "id": "bmax1",
       "name": "Bein Max 1 (multi)",
