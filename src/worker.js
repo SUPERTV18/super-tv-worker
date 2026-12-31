@@ -2926,6 +2926,31 @@ async function playApi(
       }
     }
 
+    // The optikl.ink PHP primary can reject Cloudflare fetches with 403
+    // while remaining playable from the viewer's device. Hand it to the
+    // existing ExoPlayer client before attempting backup sources.
+    if (response && !response.ok && !usingBackup) {
+      let isOptiklPhpPrimary = false;
+      try {
+        const primarySource = new URL(primaryUrlOrig);
+        isOptiklPhpPrimary =
+          primarySource.protocol === "https:" &&
+          /\\.php$/i.test(primarySource.pathname) &&
+          /(^|\\.)optikl\\.ink$/i.test(primarySource.hostname);
+      } catch {}
+      if (isOptiklPhpPrimary) {
+        const primaryStatus = response.status;
+        try { if (response.body) await response.body.cancel(); } catch {}
+        console.warn("PLAY_CLIENT_REDIRECT", JSON.stringify({
+          channelId: String(id),
+          reason: "optikl_primary_http_error",
+          primaryStatus,
+          primaryHost: "optikl.ink"
+        }));
+        return Response.redirect(primaryUrlOrig, 302);
+      }
+    }
+
     if (response && !response.ok && backupEnabled && !usingBackup) {
       const primaryStatus = response.status;
       try { if (response.body) await response.body.cancel(); } catch {}
