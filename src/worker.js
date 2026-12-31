@@ -2954,41 +2954,65 @@ async function playApi(
       }
     }
 
-    // ALWAN 1 (channel 24) uses a PHP entry point. Some PHP endpoints
-    // return an HTML page with HTTP 200 instead of an HLS manifest.
-    // Treat that as a failed primary source and use its configured backup.
-    if (String(id) === "24" && !usingBackup && response && response.ok) {
-      let primaryIsHLS = false;
+    // PHP entry points on optikl.ink can return an HTML page with HTTP 200.
+    // ExoPlayer needs an actual HLS manifest, so detect this for every channel
+    // using this PHP source family instead of allowing HTML to reach the player.
+    if (!usingBackup && response && response.ok) {
+      let isOptiklPhp = false;
       try {
-        const primaryBody = (await response.clone().text())
-          .replace(/^\uFEFF/, "")
-          .trimStart();
-        primaryIsHLS = primaryBody.startsWith("#EXTM3U");
-      } catch (primaryInspectError) {
-        console.warn("ALWAN1_PRIMARY_INSPECT_FAILED");
-      }
+        const primarySource = new URL(primaryUrlOrig);
+        isOptiklPhp =
+          primarySource.protocol === "https:" &&
+          /\.php$/i.test(primarySource.pathname) &&
+          /(^|\.)optikl\.ink$/i.test(primarySource.hostname);
+      } catch {}
 
-      if (!primaryIsHLS && backupEnabled) {
-        const primaryStatus = response.status;
-        try { if (response.body) await response.body.cancel(); } catch {}
-        usingBackup = true;
-        cleanUrl = backupUrl;
-        channelHeaders = normalizeChannelHeaders({
-          ...(channel.headers && typeof channel.headers === "object" ? channel.headers : {}),
-          ...(channel.backupHeaders && typeof channel.backupHeaders === "object" ? channel.backupHeaders : {})
-        });
-        headers = getUpstreamHeaders(cleanUrl, channelHeaders);
-        trail.push("primary_php_response_not_hls");
-        console.warn("PLAY_FAILOVER", JSON.stringify({
-          channelId: String(id),
-          reason: "primary_php_response_not_hls",
-          primaryStatus,
-          backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })()
-        }));
-        response = await fetch(cleanUrl, {
-          redirect: "follow",
-          headers
-        });
+      if (isOptiklPhp) {
+        let primaryIsHLS = false;
+        try {
+          const primaryBody = (await response.clone().text())
+            .replace(/^\uFEFF/, "")
+            .trimStart();
+          primaryIsHLS = primaryBody.startsWith("#EXTM3U");
+        } catch (primaryInspectError) {
+          console.warn("PHP_PRIMARY_INSPECT_FAILED", JSON.stringify({
+            channelId: String(id)
+          }));
+        }
+
+        if (!primaryIsHLS) {
+          const primaryStatus = response.status;
+          try { if (response.body) await response.body.cancel(); } catch {}
+
+          if (backupEnabled) {
+            usingBackup = true;
+            cleanUrl = backupUrl;
+            channelHeaders = normalizeChannelHeaders({
+              ...(channel.headers && typeof channel.headers === "object" ? channel.headers : {}),
+              ...(channel.backupHeaders && typeof channel.backupHeaders === "object" ? channel.backupHeaders : {})
+            });
+            headers = getUpstreamHeaders(cleanUrl, channelHeaders);
+            trail.push("primary_php_response_not_hls");
+            console.warn("PLAY_FAILOVER", JSON.stringify({
+              channelId: String(id),
+              reason: "primary_php_response_not_hls",
+              primaryStatus,
+              backupHost: (() => { try { return new URL(cleanUrl).hostname; } catch { return ""; } })()
+            }));
+            response = await fetch(cleanUrl, {
+              redirect: "follow",
+              headers
+            });
+          } else {
+            console.warn("PHP_CLIENT_REDIRECT_FALLBACK", JSON.stringify({
+              channelId: String(id),
+              sourceHost: "optikl.ink",
+              upstreamStatus: primaryStatus,
+              reason: "php_response_not_hls"
+            }));
+            return Response.redirect(primaryUrlOrig, 302);
+          }
+        }
       }
     }
 
