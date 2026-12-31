@@ -2935,8 +2935,8 @@ async function playApi(
         const primarySource = new URL(primaryUrlOrig);
         isOptiklPhpPrimary =
           primarySource.protocol === "https:" &&
-          /\\.php$/i.test(primarySource.pathname) &&
-          /(^|\\.)optikl\\.ink$/i.test(primarySource.hostname);
+          /\.php$/i.test(primarySource.pathname) &&
+          /(^|\.)optikl\.ink$/i.test(primarySource.hostname);
       } catch {}
       if (isOptiklPhpPrimary) {
         const primaryStatus = response.status;
