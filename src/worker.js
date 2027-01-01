@@ -4452,8 +4452,8 @@ async function adminApi(request, env, url) {
       const headers = getUpstreamHeaders(target.href, body.headers || {}, uaSettings.proxyUA);
       const response = await fetch(target.href, { method: "GET", redirect: "follow", headers, signal: AbortSignal.timeout(8000) });
       const isOptiklPhp = target.protocol === "https:" &&
-        /(^|\\.)optikl\\.ink$/i.test(target.hostname) &&
-        /\\.php$/i.test(target.pathname);
+        /(^|\.)optikl\.ink$/i.test(target.hostname) &&
+        /\.php$/i.test(target.pathname);
       const clientRedirectAvailable = response.status === 403 && isOptiklPhp;
       const result = {
         status: clientRedirectAvailable ? 302 : response.status,
