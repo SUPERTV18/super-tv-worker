@@ -2209,9 +2209,9 @@ async function runTest(url,headers,out){
   const type=String(r.contentType||"غير محدد");
   const host=String(r.finalHost||"غير متاح");
   const length=r.contentLength?String(r.contentLength):"غير معلن";
-  const advice=sourceTestAdvice(r,elapsed);
+  const advice=r.clientRedirectAvailable?"السيرفر لا يستطيع جلب المصدر (HTTP "+String(r.originalStatus||403)+")، لكن الرابط من نوع optikl.ink PHP ومتاح للتحويل المباشر إلى ExoPlayer. هذه نتيجة توافق مع طريقة تشغيل القناة، وليست فحصًا مباشرًا لمحتوى البث.":sourceTestAdvice(r,elapsed);
   const items=[
-   ["النتيجة",good?"استجابة HTTP ناجحة":"استجابة غير ناجحة"],
+   ["النتيجة",r.clientRedirectAvailable?"متاح عبر التحويل المباشر":(good?"استجابة HTTP ناجحة":"استجابة غير ناجحة")],
    ["رمز HTTP",status],
    ["زمن الفحص",elapsed+" ms"],
    ["نوع المحتوى",type],
