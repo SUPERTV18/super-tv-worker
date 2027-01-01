@@ -4451,16 +4451,22 @@ async function adminApi(request, env, url) {
       const uaSettings = await getServerUASettings();
       const headers = getUpstreamHeaders(target.href, body.headers || {}, uaSettings.proxyUA);
       const response = await fetch(target.href, { method: "GET", redirect: "follow", headers, signal: AbortSignal.timeout(8000) });
+      const isOptiklPhp = target.protocol === "https:" &&
+        /(^|\\.)optikl\\.ink$/i.test(target.hostname) &&
+        /\\.php$/i.test(target.pathname);
+      const clientRedirectAvailable = response.status === 403 && isOptiklPhp;
       const result = {
-        status: response.status,
-        ok: response.ok,
-        contentType: response.headers.get("content-type") || "",
+        status: clientRedirectAvailable ? 302 : response.status,
+        originalStatus: clientRedirectAvailable ? response.status : undefined,
+        ok: response.ok || clientRedirectAvailable,
+        clientRedirectAvailable,
+        contentType: clientRedirectAvailable ? "تحويل مباشر إلى المصدر الأساسي (بدون جلبه عبر Worker)" : (response.headers.get("content-type") || ""),
         contentLength: response.headers.get("content-length") || null,
         redirected: response.redirected,
         finalHost: (() => { try { return new URL(response.url || target.href).hostname; } catch { return ""; } })()
       };
       try { await response.body?.cancel(); } catch {}
-      recordAdminEvent({ type: "source_test", status: result.status, ok: result.ok, host: result.finalHost, elapsedMs: null, message: result.ok ? "اختبار المصدر نجح" : "المصدر أعاد HTTP " + result.status });
+      recordAdminEvent({ type: "source_test", status: result.status, ok: result.ok, host: result.finalHost, elapsedMs: null, message: clientRedirectAvailable ? "المصدر متاح عبر التحويل المباشر للعميل" : (result.ok ? "اختبار المصدر نجح" : "المصدر أعاد HTTP " + result.status) });
       return json(result);
     } catch (e) {
       return json({ error: "فشل الاتصال بالمصدر", detail: e.message }, 502);
