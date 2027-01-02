@@ -118,16 +118,16 @@
     {
       "id": "TOD1",
       "name": "TOD 1",
-      "url": "https://hls.buzworld.site/live1/master.m3u8",
+      "url": "https://smarter.majed-yalla-vps-1.site/live/ch1/be1b55065a7a49c596b90e4880f831cf.1798138755.1800730755.1.85f59c6516f0066c4bd32a4b90a8b47406a6f80fe6f67bb4be457251a08388be/master.css?.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
       "endpoint": "m3u8",
-      "backupUrl": "https://super-livetv.stvlp.workers.dev/SUPERTV_1TOD.m3u8",
+      "backupUrl": "https://hls.buzworld.site/live1/master.m3u8",
       "backupEnabled": true,
-      "backup2Url": "https://super-tvlive.ai.studio/live/ok/16695390838357.m3u8",
+      "backup2Url": "https://super-livetv.stvlp.workers.dev/SUPERTV_1TOD.m3u8",
       "backup2Enabled": true
     },
     {
