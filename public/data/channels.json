@@ -151,15 +151,17 @@
     {
       "id": "TOD3",
       "name": "TOD 3",
-      "url": "https://super-livetv.stvlp.workers.dev/SUPERTV_3TOD.m3u8",
+      "url": "https://hls.buzworld.site/live3/master.m3u8",
       "headers": {
         "User-Agent": "",
         "Referer": "",
         "Origin": ""
       },
       "endpoint": "m3u8",
-      "backupUrl": "https://okru.yusf-dara1000.workers.dev/playlist.m3u8?url=https://ok.ru/video/16655137185458",
-      "backupEnabled": true
+      "backupUrl": "https://super-livetv.stvlp.workers.dev/SUPERTV_3TOD.m3u8",
+      "backupEnabled": true,
+      "backup2Url": "https://okru.yusf-dara1000.workers.dev/playlist.m3u8?url=https://ok.ru/video/16655137185458",
+      "backup2Enabled": true
     }
   ],
   "Bein Sports": [
